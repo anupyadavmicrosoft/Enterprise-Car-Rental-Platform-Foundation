@@ -1,0 +1,6 @@
+{
+  "name": "Enterprise Car Rental Platform Foundation",
+  "description": "Production-ready enterprise Car Rental Booking & Management Platform featuring Auth, RBAC, complete Admin Panel, and a fully functional Customer Portal with Reservations, Catalog, Payments, Profile, Wishlist, Notifications, Agreements, Documents, and Settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
