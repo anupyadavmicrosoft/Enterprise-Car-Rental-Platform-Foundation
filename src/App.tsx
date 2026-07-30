@@ -363,12 +363,12 @@ export default function App() {
               <CardHeader>
                 <CardTitle>Role-Based Access Control (RBAC) Security Matrix</CardTitle>
                 <CardDescription>
-                  Active Context Role: <strong className="text-slate-900">[{role}]</strong>
+                  Active Context Role: <strong className="text-foreground">[{role}]</strong>
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+                <div className="p-4 bg-muted/50 rounded-xl border border-border">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
                     Granted Permissions for [{role}]
                   </h4>
                   <div className="flex flex-wrap gap-2">
@@ -381,7 +381,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
                     Security Access Test Matrix
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -399,8 +399,8 @@ export default function App() {
                           key={item.name}
                           className={`p-3 rounded-lg border flex items-center justify-between text-xs font-semibold ${
                             allowed
-                              ? 'bg-emerald-50/50 border-emerald-200 text-emerald-900'
-                              : 'bg-rose-50/50 border-rose-200 text-rose-900'
+                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                              : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400'
                           }`}
                         >
                           <span>{item.name}</span>
@@ -424,35 +424,35 @@ export default function App() {
   const isPortalLayout = activePage.startsWith('admin-') || activePage.startsWith('customer-');
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans antialiased">
+    <div className="min-h-screen flex flex-col bg-background text-foreground font-sans antialiased transition-colors duration-200">
       {/* Top Admin / Auth Demo Inspector Bar */}
-      <div className="bg-slate-900 text-white text-[11px] py-1 px-4 border-b border-slate-800">
+      <div className="bg-muted/80 text-foreground text-[11px] py-1 px-4 border-b border-border">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span className="font-bold text-slate-300">
-              Enterprise Portal Active | Role Context: <strong className="text-white">[{role}]</strong>
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span className="font-bold text-muted-foreground">
+              Enterprise Portal Active | Role Context: <strong className="text-foreground">[{role}]</strong>
             </span>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={() => setShowAuthInspector(!showAuthInspector)}
-              className="text-xs font-bold text-blue-400 hover:text-blue-300 underline cursor-pointer"
+              className="text-xs font-bold text-primary hover:underline cursor-pointer"
             >
               {showAuthInspector ? 'Hide Auth Inspector' : 'Show Auth & RBAC Inspector'}
             </button>
 
             <button
               onClick={() => handleNavigate('404')}
-              className="text-slate-400 hover:text-white cursor-pointer"
+              className="text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Demo 404
             </button>
 
             <button
               onClick={() => handleNavigate('500')}
-              className="text-slate-400 hover:text-white cursor-pointer"
+              className="text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Demo 500
             </button>
@@ -462,10 +462,10 @@ export default function App() {
 
       {/* Auth Inspector Dropdown if toggled */}
       {showAuthInspector && (
-        <div className="bg-slate-950 text-white border-b border-slate-800 p-4">
+        <div className="bg-card text-card-foreground border-b border-border p-4">
           <div className="max-w-7xl mx-auto space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-400">Switch Security Role Context:</span>
+              <span className="text-xs font-bold text-muted-foreground">Switch Security Role Context:</span>
               <div className="flex gap-2">
                 <Button size="sm" variant={isGuest() ? 'primary' : 'ghost'} onClick={logout}>
                   Guest
@@ -493,7 +493,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800">
+            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border">
               {[
                 { id: 'login', label: 'Login' },
                 { id: 'register', label: 'Register' },
@@ -508,7 +508,7 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => handleNavigate(item.id)}
-                  className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer"
+                  className="px-2.5 py-1 bg-secondary border border-border rounded text-[11px] font-bold text-secondary-foreground hover:bg-accent cursor-pointer"
                 >
                   {item.label}
                 </button>

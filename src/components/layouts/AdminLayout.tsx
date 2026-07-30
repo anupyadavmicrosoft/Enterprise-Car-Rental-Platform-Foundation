@@ -5,17 +5,21 @@ import { Footer } from '../common/Footer';
 import { ProtectedRoute } from '../auth/ProtectedRoute';
 import { USER_ROLES } from '../../constants/roles';
 
-export const AdminLayout: React.FC<{
+export interface AdminLayoutProps {
   children: React.ReactNode;
   activeSection?: string;
   onNavigate?: (s: string) => void;
-}> = ({ children, activeSection, onNavigate }) => (
+}
+
+export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, activeSection, onNavigate }) => (
   <ProtectedRoute requiredRole={USER_ROLES.ADMIN}>
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans antialiased selection:bg-zinc-900 selection:text-white transition-colors duration-200">
-      <Header />
+    <div className="min-h-screen flex flex-col bg-background text-foreground font-sans antialiased selection:bg-primary selection:text-primary-foreground transition-colors duration-200">
+      <Header activeSection={activeSection} onNavigate={onNavigate} />
       <div className="flex-1 flex overflow-hidden">
         <Sidebar activeSection={activeSection} onNavigate={onNavigate} />
-        <main className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full overflow-y-auto">{children}</main>
+        <main className="flex-1 p-6 lg:p-8 max-w-[1600px] w-full mx-auto overflow-y-auto space-y-6">
+          {children}
+        </main>
       </div>
       <Footer />
     </div>

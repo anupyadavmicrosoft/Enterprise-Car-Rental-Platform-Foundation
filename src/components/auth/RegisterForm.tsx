@@ -65,25 +65,25 @@ export function RegisterForm({ onSuccess, onNavigate }: RegisterFormProps) {
   };
 
   return (
-    <Card className="max-w-md w-full mx-auto shadow-2xl border-slate-200">
+    <Card className="max-w-md w-full mx-auto shadow-2xl border-border">
       <CardHeader className="text-center pb-2">
-        <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto mb-3 font-black text-xl shadow-md">
+        <div className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center mx-auto mb-3 font-black text-xl shadow-md">
           👤
         </div>
-        <CardTitle className="text-2xl font-black text-slate-900">Create Account</CardTitle>
+        <CardTitle className="text-2xl font-black text-foreground">Create Account</CardTitle>
         <CardDescription>Join Enterprise Car Rental Platform as Customer</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
         {serverError && (
-          <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold flex items-center gap-2">
+          <div className="p-3.5 bg-destructive/10 border border-destructive/30 rounded-xl text-xs text-destructive font-semibold flex items-center gap-2">
             <span>⚠️</span>
             <span>{serverError}</span>
           </div>
         )}
 
         {successMessage && (
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-semibold flex items-center gap-2">
+          <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-2">
             <span>✓</span>
             <span>{successMessage}</span>
           </div>
@@ -92,39 +92,39 @@ export function RegisterForm({ onSuccess, onNavigate }: RegisterFormProps) {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">First Name</label>
+              <label className="block text-xs font-bold text-foreground mb-1">First Name</label>
               <Input
                 placeholder="John"
                 {...register('firstName')}
-                className={errors.firstName ? 'border-rose-500' : ''}
+                className={errors.firstName ? 'border-destructive' : ''}
               />
-              {errors.firstName && <p className="text-[11px] text-rose-600 mt-1">{errors.firstName.message}</p>}
+              {errors.firstName && <p className="text-[11px] text-destructive mt-1">{errors.firstName.message}</p>}
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Last Name</label>
+              <label className="block text-xs font-bold text-foreground mb-1">Last Name</label>
               <Input
                 placeholder="Doe"
                 {...register('lastName')}
-                className={errors.lastName ? 'border-rose-500' : ''}
+                className={errors.lastName ? 'border-destructive' : ''}
               />
-              {errors.lastName && <p className="text-[11px] text-rose-600 mt-1">{errors.lastName.message}</p>}
+              {errors.lastName && <p className="text-[11px] text-destructive mt-1">{errors.lastName.message}</p>}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+            <label className="block text-xs font-bold text-foreground mb-1">Email Address</label>
             <Input
               type="email"
               placeholder="john.doe@example.com"
               {...register('email')}
-              className={errors.email ? 'border-rose-500' : ''}
+              className={errors.email ? 'border-destructive' : ''}
             />
-            {errors.email && <p className="text-[11px] text-rose-600 mt-1">{errors.email.message}</p>}
+            {errors.email && <p className="text-[11px] text-destructive mt-1">{errors.email.message}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Phone Number (Optional)</label>
+            <label className="block text-xs font-bold text-foreground mb-1">Phone Number (Optional)</label>
             <Input
               type="tel"
               placeholder="+1 (555) 000-0000"
@@ -133,14 +133,14 @@ export function RegisterForm({ onSuccess, onNavigate }: RegisterFormProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Password</label>
+            <label className="block text-xs font-bold text-foreground mb-1">Password</label>
             <Input
               type="password"
               placeholder="Min 8 chars with 1 uppercase & 1 number"
               {...register('password')}
-              className={errors.password ? 'border-rose-500' : ''}
+              className={errors.password ? 'border-destructive' : ''}
             />
-            {errors.password && <p className="text-[11px] text-rose-600 mt-1">{errors.password.message}</p>}
+            {errors.password && <p className="text-[11px] text-destructive mt-1">{errors.password.message}</p>}
           </div>
 
           <Button type="submit" variant="primary" className="w-full py-2.5 text-sm font-bold shadow-lg" disabled={isLoading}>
@@ -148,14 +148,14 @@ export function RegisterForm({ onSuccess, onNavigate }: RegisterFormProps) {
           </Button>
         </form>
 
-        <div className="pt-2 text-center text-xs text-slate-500 border-t border-slate-100">
+        <div className="pt-2 text-center text-xs text-muted-foreground border-t border-border">
           Already have an account?{' '}
           {onNavigate ? (
-            <button onClick={() => onNavigate('login')} className="text-blue-600 font-bold hover:underline">
+            <button onClick={() => onNavigate('login')} className="text-primary font-bold hover:underline cursor-pointer">
               Sign In
             </button>
           ) : (
-            <a href="/login" className="text-blue-600 font-bold hover:underline">
+            <a href="/login" className="text-primary font-bold hover:underline">
               Sign In
             </a>
           )}

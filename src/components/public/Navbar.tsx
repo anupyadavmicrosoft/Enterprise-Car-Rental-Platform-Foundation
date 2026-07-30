@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Car, Phone, User, Globe, Moon, Sun, Menu, X, Shield, LogOut, LayoutDashboard } from 'lucide-react';
+import { Car, Phone, User, Globe, Menu, X, Shield, LogOut, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { USER_ROLES } from '../../constants/roles';
 
@@ -13,7 +13,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage = 'home', onNavigate 
   const { user, role, logout, isAuthenticated } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currency, setCurrency] = useState('USD ($)');
-  const [isDarkMode, setIsDarkMode] = useState(false);
 
   let navLinks = [
     { id: 'home', label: 'Home' },
@@ -86,15 +85,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage = 'home', onNavigate 
                 <option value="AED (د.إ)" className="bg-slate-900 text-white">AED (د.إ)</option>
               </select>
             </div>
-
-            <button
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              className="hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
-              title="Toggle theme mode"
-            >
-              {isDarkMode ? <Sun className="w-3 h-3 text-amber-400" /> : <Moon className="w-3 h-3 text-slate-400" />}
-              <span>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</span>
-            </button>
 
             <span className="text-slate-700">|</span>
 

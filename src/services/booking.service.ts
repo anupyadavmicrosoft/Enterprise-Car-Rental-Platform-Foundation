@@ -5,9 +5,10 @@ import { Booking, BookingPricingSummary, BookingStatus, CreateBookingDTO, Timeli
 import { calculateRentalDays, calculatePricingSummary } from '../utils/date-utils';
 import { BadRequestError, NotFoundError } from '../utils/error-handler';
 import { auditService } from './audit.service';
-import { adminService } from './admin.service';
-import { customerRepository } from '../repositories/customer.repository';
 import { userRepository } from '../repositories/user.repository';
+import { notificationService } from './notification.service';
+import { documentService } from './document.service';
+import { paymentService } from './payment.service';
 
 export class BookingService extends BaseService {
   constructor(
@@ -19,7 +20,11 @@ export class BookingService extends BaseService {
 
   async calculatePricing(vehicleId: string, startDateStr: string, endDateStr: string): Promise<BookingPricingSummary> {
     const vehicle = await this.vehicleRepo.findById(vehicleId);
-    const dailyRate = vehicle?.dailyRate || 120;
+    if (!vehicle) {
+      throw new NotFoundError(`Vehicle '${vehicleId}' not found`);
+    }
+
+    const dailyRate = vehicle.dailyRate || 120;
     const days = calculateRentalDays(startDateStr, endDateStr);
 
     if (days <= 0) {
@@ -30,18 +35,32 @@ export class BookingService extends BaseService {
   }
 
   async createBooking(userId: string, dto: CreateBookingDTO): Promise<Booking> {
-    const startDate = new Date(dto.startDate);
-    const endDate = new Date(dto.endDate);
+    this.logInfo('Creating booking reservation for user:', userId);
 
-    const isAvailable = await this.bookingRepo.checkVehicleAvailability(dto.vehicleId, startDate, endDate);
-    if (!isAvailable) {
-      throw new BadRequestError('Vehicle is not available for selected rental dates. Please choose another vehicle or date range.');
+    // STEP 1 Validation: Vehicle exists
+    const vehicle = await this.vehicleRepo.findById(dto.vehicleId);
+    if (!vehicle) {
+      throw new NotFoundError(`Vehicle with ID '${dto.vehicleId}' does not exist.`);
     }
 
-    const pricing = await this.calculatePricing(dto.vehicleId, dto.startDate, dto.endDate);
-    const vehicle = await this.vehicleRepo.findById(dto.vehicleId);
+    // STEP 1 Validation: Customer exists
     const user = await userRepository.findById(userId);
+    if (!user) {
+      throw new NotFoundError(`Customer with ID '${userId}' does not exist.`);
+    }
 
+    // STEP 1 Validation: Vehicle availability
+    const startDate = new Date(dto.startDate);
+    const endDate = new Date(dto.endDate);
+    const isAvailable = await this.bookingRepo.checkVehicleAvailability(dto.vehicleId, startDate, endDate);
+    if (!isAvailable) {
+      throw new BadRequestError('Vehicle is not available for selected rental dates. Please select alternative dates or vehicle.');
+    }
+
+    // Calculate Pricing
+    const pricing = await this.calculatePricing(dto.vehicleId, dto.startDate, dto.endDate);
+
+    // STEP 4: Payment calculation
     const mode = dto.paymentMode || 'FULL';
     let advancePaid = pricing.totalAmount;
     if (mode === 'PARTIAL') {
@@ -51,6 +70,7 @@ export class BookingService extends BaseService {
     }
     const remainingBalance = Math.max(0, pricing.totalAmount - advancePaid);
 
+    // STEP 5: Generate Reference Number
     const bookingNum = `BK-${Math.floor(100000 + Math.random() * 900000)}`;
     const nowIso = new Date().toISOString();
 
@@ -66,12 +86,13 @@ export class BookingService extends BaseService {
       paidAt: nowIso,
     };
 
+    // STEP 5: Generate Timeline
     const initialTimeline: TimelineEvent[] = [
       {
         id: `tl-${Date.now()}-1`,
         event: 'Booking Reserved & Submitted',
         timestamp: nowIso,
-        actor: user?.profile ? `${user.profile.firstName} ${user.profile.lastName}` : 'Customer',
+        actor: user.profile ? `${user.profile.firstName} ${user.profile.lastName}` : 'Customer',
         statusBadge: 'PENDING',
       },
     ];
@@ -98,25 +119,27 @@ export class BookingService extends BaseService {
 
     initialTimeline.push({
       id: `tl-${Date.now()}-4`,
-      event: `Payment Step Completed (${mode}: $${advancePaid.toLocaleString()})`,
+      event: `Payment Choice Recorded (${mode}: $${advancePaid.toLocaleString()})`,
       timestamp: nowIso,
       actor: dto.paymentMethod || 'Credit Card',
-      statusBadge: advancePaid >= pricing.totalAmount ? 'PAID' : 'PARTIAL',
+      statusBadge: advancePaid >= pricing.totalAmount ? 'PAID' : advancePaid > 0 ? 'PARTIAL' : 'PAY_LATER',
     });
 
     initialTimeline.push({
       id: `tl-${Date.now()}-5`,
-      event: 'Sent to Compliance & Operations Team for Review',
+      event: 'Sent to Operations & Compliance Console for Admin Approval',
       timestamp: nowIso,
       actor: 'System Auto Queue',
       statusBadge: 'IN_REVIEW',
     });
 
+    // STEP 2 & 3: Prepare booking entity
     const bookingData: Omit<Booking, 'id' | 'createdAt' | 'updatedAt'> = {
       bookingNumber: bookingNum,
       userId,
       vehicleId: dto.vehicleId,
-      vehicle: vehicle || undefined,
+      vehicle: vehicle,
+      user: user,
       startDate,
       endDate,
       pickupTime: dto.pickupTime || '10:00 AM',
@@ -138,7 +161,9 @@ export class BookingService extends BaseService {
         licenseFrontUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
         licenseBackUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80',
         governmentIdUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
+        passportUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
         selfieUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+        addressProofUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80',
         vehicleInsuranceAccepted: true,
         termsAccepted: true,
         verificationStatus: 'PENDING',
@@ -149,20 +174,33 @@ export class BookingService extends BaseService {
 
     const booking = await this.bookingRepo.create(bookingData);
 
-    // Notify Admin
-    const customerName = user?.profile ? `${user.profile.firstName} ${user.profile.lastName}` : 'Client';
-    await adminService.addNotification({
+    // STEP 3: Store document metadata linked with booking
+    if (booking.documents) {
+      await documentService.saveBookingDocuments(booking.id, userId, booking.documents);
+    }
+
+    // STEP 4: Record payment record in Payment Service
+    await paymentService.processBookingPayment({
+      bookingId: booking.id,
+      amount: advancePaid,
+      paymentMode: mode,
+      paymentMethod: dto.paymentMethod || 'CREDIT_CARD',
+    });
+
+    // STEP 5: Generate Admin & Customer Notifications
+    const customerName = user.profile ? `${user.profile.firstName} ${user.profile.lastName}` : user.email;
+    
+    await notificationService.sendAdminNotification({
       title: `New Reservation Received: ${bookingNum}`,
-      message: `${customerName} booked ${vehicle?.title || 'Vehicle'} for $${pricing.totalAmount.toLocaleString()} (${pricing.totalDays} days). Pending review.`,
+      message: `${customerName} booked ${vehicle.title} for $${pricing.totalAmount.toLocaleString()} (${pricing.totalDays} days). Pending review.`,
       type: 'WARNING',
       category: 'BOOKING',
     });
 
-    // Notify Customer
-    await customerRepository.addNotification({
+    await notificationService.sendCustomerNotification({
       userId,
       title: `Reservation Request Submitted (${bookingNum})`,
-      message: `Your booking for ${vehicle?.title || 'Vehicle'} has been received and sent to the operations concierge team for approval.`,
+      message: `Your booking for ${vehicle.title} has been received and sent to the operations team for approval.`,
       type: 'CONFIRMED',
     });
 
@@ -177,15 +215,15 @@ export class BookingService extends BaseService {
 
   async approveBooking(bookingId: string, adminUserId: string = 'usr_admin', notes?: string): Promise<Booking> {
     const booking = await this.getBookingById(bookingId);
-    
+
     const updatedTimeline = [
       ...(booking.timeline || []),
       {
         id: `tl-${Date.now()}`,
-        event: 'Reservation Approved & Vehicle Lock Confirmed',
+        event: 'Reservation Approved & Vehicle Confirmed',
         timestamp: new Date().toISOString(),
         actor: 'Admin Concierge Desk',
-        notes: notes || 'All driver verification checks cleared successfully.',
+        notes: notes || 'All driver verification checks and documents cleared successfully.',
         statusBadge: 'CONFIRMED',
       },
     ];
@@ -200,11 +238,11 @@ export class BookingService extends BaseService {
       timeline: updatedTimeline,
     });
 
-    // Customer Notification
-    await customerRepository.addNotification({
+    // STEP 9: Customer Portal live update via Notification
+    await notificationService.sendCustomerNotification({
       userId: booking.userId,
       title: `Booking Confirmed! 🚗 (${booking.bookingNumber})`,
-      message: `Great news! Your booking for ${booking.vehicle?.title || 'your selected vehicle'} is confirmed. Get ready for pickup on ${new Date(booking.startDate).toLocaleDateString()}.`,
+      message: `Great news! Your reservation for ${booking.vehicle?.title || 'your selected vehicle'} has been approved by admin. Pickup on ${new Date(booking.startDate).toLocaleDateString()}.`,
       type: 'CONFIRMED',
     });
 
@@ -234,12 +272,11 @@ export class BookingService extends BaseService {
       timeline: updatedTimeline,
     });
 
-    // Customer Notification
-    await customerRepository.addNotification({
+    await notificationService.sendCustomerNotification({
       userId: booking.userId,
-      title: `Reservation Update (${booking.bookingNumber})`,
-      message: `Your booking request for ${booking.vehicle?.title || 'the vehicle'} was declined. Reason: ${reason}. If paid, refund process initiated.`,
-      type: 'PROMO',
+      title: `Reservation Declined (${booking.bookingNumber})`,
+      message: `Your booking request for ${booking.vehicle?.title || 'the vehicle'} was declined. Reason: ${reason}.`,
+      type: 'CANCELLED',
     });
 
     await auditService.recordAction(adminUserId, 'REJECT_BOOKING', 'BOOKING', { bookingId, reason });
@@ -271,11 +308,11 @@ export class BookingService extends BaseService {
       timeline: updatedTimeline,
     });
 
-    await customerRepository.addNotification({
+    await notificationService.sendCustomerNotification({
       userId: booking.userId,
       title: `Action Required: Documents Update (${booking.bookingNumber})`,
       message: `Please upload updated identification or driver documents: ${notes}`,
-      type: 'LICENSE_APPROVED',
+      type: 'DOCS_REQ',
     });
 
     await auditService.recordAction(adminUserId, 'REQUEST_DOCUMENTS', 'BOOKING', { bookingId, notes });
@@ -307,7 +344,6 @@ export class BookingService extends BaseService {
       const statusProp = `${docKey}Status` as keyof typeof currentDocs;
       (currentDocs as any)[statusProp] = status;
 
-      // Check if all individual items are approved
       const statuses = [
         currentDocs.licenseFrontStatus || 'APPROVED',
         currentDocs.licenseBackStatus || 'APPROVED',
@@ -364,7 +400,7 @@ export class BookingService extends BaseService {
         event: `Payment Requested by Admin${notes ? `: ${notes}` : ''}`,
         timestamp: new Date().toISOString(),
         actor: 'Finance & Billing Desk',
-        notes: notes || 'Payment completion link re-sent to customer.',
+        notes: notes || 'Payment completion reminder sent.',
         statusBadge: 'PAYMENT_REQ',
       },
     ];
@@ -373,33 +409,15 @@ export class BookingService extends BaseService {
       timeline: updatedTimeline,
     });
 
-    await customerRepository.addNotification({
+    await notificationService.sendCustomerNotification({
       userId: booking.userId,
       title: `Payment Pending for Reservation ${booking.bookingNumber}`,
-      message: `Please complete payment of remaining balance ($${booking.remainingBalance || booking.totalAmount}) to confirm your luxury rental. ${notes || ''}`,
-      type: 'PAYMENT_SUCCESS',
+      message: `Please complete payment of remaining balance ($${booking.remainingBalance || booking.totalAmount}). ${notes || ''}`,
+      type: 'PAYMENT_REQ',
     });
 
     await auditService.recordAction(adminUserId, 'REQUEST_PAYMENT', 'BOOKING', { bookingId, notes });
     return updated;
-  }
-
-  async addTimelineNote(bookingId: string, noteText: string, actorName: string = 'Admin Staff'): Promise<Booking> {
-    const booking = await this.getBookingById(bookingId);
-
-    const updatedTimeline = [
-      ...(booking.timeline || []),
-      {
-        id: `tl-${Date.now()}`,
-        event: `Internal Staff Note: ${noteText}`,
-        timestamp: new Date().toISOString(),
-        actor: actorName,
-        notes: noteText,
-        statusBadge: 'NOTE',
-      },
-    ];
-
-    return this.bookingRepo.update(bookingId, { timeline: updatedTimeline });
   }
 
   async getBookingById(id: string): Promise<Booking> {
@@ -418,7 +436,11 @@ export class BookingService extends BaseService {
     page?: number;
     limit?: number;
   }) {
-    return this.bookingRepo.searchBookings(params);
+    const res = await this.bookingRepo.searchBookings(params);
+    return {
+      ...res,
+      data: res.bookings,
+    };
   }
 
   async updateBookingStatus(id: string, status: BookingStatus, adminUserId?: string): Promise<Booking> {
@@ -450,4 +472,3 @@ export class BookingService extends BaseService {
 }
 
 export const bookingService = new BookingService();
-

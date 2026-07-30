@@ -61,11 +61,11 @@ export function SessionManager() {
   };
 
   return (
-    <Card className="w-full border-slate-200">
+    <Card className="w-full border-border">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-lg font-bold flex items-center gap-2">
+            <CardTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
               <span>⚡</span> Session & Cookie Inspector
             </CardTitle>
             <CardDescription>Server-side session management, JWT refresh, and cookie security</CardDescription>
@@ -88,35 +88,35 @@ export function SessionManager() {
         </div>
 
         {message && (
-          <div className="p-3 bg-slate-100 border border-slate-300 rounded-xl text-xs font-mono text-slate-800">
+          <div className="p-3 bg-muted border border-border rounded-xl text-xs font-mono text-foreground">
             {message}
           </div>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-            <span className="font-bold text-slate-500 block mb-1">Access Cookie:</span>
-            <span className="font-mono text-blue-700 break-all font-semibold">
+          <div className="p-3 bg-card border border-border rounded-xl">
+            <span className="font-bold text-muted-foreground block mb-1">Access Cookie:</span>
+            <span className="font-mono text-primary break-all font-semibold">
               {getAuthCookie('enterprise_auth_token') || 'Not Set (In-Memory Active)'}
             </span>
           </div>
 
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-            <span className="font-bold text-slate-500 block mb-1">Refresh Cookie:</span>
-            <span className="font-mono text-indigo-700 break-all font-semibold">
+          <div className="p-3 bg-card border border-border rounded-xl">
+            <span className="font-bold text-muted-foreground block mb-1">Refresh Cookie:</span>
+            <span className="font-mono text-primary break-all font-semibold">
               {getAuthCookie('enterprise_refresh_token') || 'Not Set (In-Memory Active)'}
             </span>
           </div>
 
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-            <span className="font-bold text-slate-500 block mb-1">Active User Role:</span>
+          <div className="p-3 bg-card border border-border rounded-xl">
+            <span className="font-bold text-muted-foreground block mb-1">Active User Role:</span>
             <Badge variant={role === 'ADMIN' ? 'purple' : 'blue'}>{role}</Badge>
           </div>
         </div>
 
         {sessionDetails && (
-          <div className="p-4 bg-slate-950 text-slate-200 font-mono text-[11px] rounded-xl border border-slate-800 overflow-x-auto">
-            <div className="text-emerald-400 font-bold mb-1">// Server Authenticated Session Payload</div>
+          <div className="p-4 bg-muted/90 text-foreground font-mono text-[11px] rounded-xl border border-border overflow-x-auto shadow-inner">
+            <div className="text-emerald-600 dark:text-emerald-400 font-bold mb-1">// Server Authenticated Session Payload</div>
             <pre>{JSON.stringify(sessionDetails, null, 2)}</pre>
           </div>
         )}

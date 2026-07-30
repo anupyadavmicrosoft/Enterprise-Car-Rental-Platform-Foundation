@@ -57,9 +57,9 @@ export function ChangePasswordForm() {
   };
 
   return (
-    <Card className="w-full border-slate-200">
+    <Card className="w-full border-border">
       <CardHeader>
-        <CardTitle className="text-lg font-bold flex items-center gap-2">
+        <CardTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
           <span>🛡️</span> Change Account Password
         </CardTitle>
         <CardDescription>Update your active account password using secure server validation</CardDescription>
@@ -67,49 +67,49 @@ export function ChangePasswordForm() {
 
       <CardContent className="space-y-4">
         {serverError && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold">
+          <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-xl text-xs text-destructive font-semibold">
             ⚠️ {serverError}
           </div>
         )}
 
         {successMessage && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-semibold">
+          <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
             ✓ {successMessage}
           </div>
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Current Password</label>
+            <label className="block text-xs font-bold text-foreground mb-1">Current Password</label>
             <Input
               type="password"
               placeholder="••••••••"
               {...register('currentPassword')}
-              className={errors.currentPassword ? 'border-rose-500' : ''}
+              className={errors.currentPassword ? 'border-destructive' : ''}
             />
-            {errors.currentPassword && <p className="text-[11px] text-rose-600 mt-1">{errors.currentPassword.message}</p>}
+            {errors.currentPassword && <p className="text-[11px] text-destructive mt-1">{errors.currentPassword.message}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">New Password</label>
+            <label className="block text-xs font-bold text-foreground mb-1">New Password</label>
             <Input
               type="password"
               placeholder="••••••••"
               {...register('newPassword')}
-              className={errors.newPassword ? 'border-rose-500' : ''}
+              className={errors.newPassword ? 'border-destructive' : ''}
             />
-            {errors.newPassword && <p className="text-[11px] text-rose-600 mt-1">{errors.newPassword.message}</p>}
+            {errors.newPassword && <p className="text-[11px] text-destructive mt-1">{errors.newPassword.message}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Confirm New Password</label>
+            <label className="block text-xs font-bold text-foreground mb-1">Confirm New Password</label>
             <Input
               type="password"
               placeholder="••••••••"
               {...register('confirmPassword')}
-              className={errors.confirmPassword ? 'border-rose-500' : ''}
+              className={errors.confirmPassword ? 'border-destructive' : ''}
             />
-            {errors.confirmPassword && <p className="text-[11px] text-rose-600 mt-1">{errors.confirmPassword.message}</p>}
+            {errors.confirmPassword && <p className="text-[11px] text-destructive mt-1">{errors.confirmPassword.message}</p>}
           </div>
 
           <Button type="submit" variant="primary" size="sm" className="font-bold shadow-md" disabled={isLoading}>

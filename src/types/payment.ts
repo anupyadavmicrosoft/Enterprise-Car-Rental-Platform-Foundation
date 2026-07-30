@@ -1,8 +1,11 @@
 export enum PaymentStatus {
   PENDING = 'PENDING',
+  PAID = 'PAID',
   COMPLETED = 'COMPLETED',
+  DEPOSIT = 'DEPOSIT',
   FAILED = 'FAILED',
   REFUNDED = 'REFUNDED',
+  PARTIALLY_REFUNDED = 'PARTIALLY_REFUNDED',
 }
 
 export enum PaymentMethod {

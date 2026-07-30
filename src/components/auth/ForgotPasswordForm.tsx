@@ -55,25 +55,25 @@ export function ForgotPasswordForm({ onNavigate }: ForgotPasswordFormProps) {
   };
 
   return (
-    <Card className="max-w-md w-full mx-auto shadow-2xl border-slate-200">
+    <Card className="max-w-md w-full mx-auto shadow-2xl border-border">
       <CardHeader className="text-center pb-2">
-        <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center mx-auto mb-3 font-black text-xl shadow-md">
+        <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-3 font-black text-xl shadow-md border border-amber-500/30">
           🔑
         </div>
-        <CardTitle className="text-2xl font-black text-slate-900">Forgot Password</CardTitle>
+        <CardTitle className="text-2xl font-black text-foreground">Forgot Password</CardTitle>
         <CardDescription>Enter your email address to receive a password reset link</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
         {serverError && (
-          <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold flex items-center gap-2">
+          <div className="p-3.5 bg-destructive/10 border border-destructive/30 rounded-xl text-xs text-destructive font-semibold flex items-center gap-2">
             <span>⚠️</span>
             <span>{serverError}</span>
           </div>
         )}
 
         {successMessage && (
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-semibold flex items-center gap-2">
+          <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-2">
             <span>✓</span>
             <span>{successMessage}</span>
           </div>
@@ -81,14 +81,14 @@ export function ForgotPasswordForm({ onNavigate }: ForgotPasswordFormProps) {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Account Email</label>
+            <label className="block text-xs font-bold text-foreground mb-1">Account Email</label>
             <Input
               type="email"
               placeholder="user@enterprise.com"
               {...register('email')}
-              className={errors.email ? 'border-rose-500' : ''}
+              className={errors.email ? 'border-destructive' : ''}
             />
-            {errors.email && <p className="text-[11px] text-rose-600 mt-1">{errors.email.message}</p>}
+            {errors.email && <p className="text-[11px] text-destructive mt-1">{errors.email.message}</p>}
           </div>
 
           <Button type="submit" variant="primary" className="w-full py-2.5 text-sm font-bold shadow-lg" disabled={isLoading}>
@@ -96,18 +96,18 @@ export function ForgotPasswordForm({ onNavigate }: ForgotPasswordFormProps) {
           </Button>
         </form>
 
-        <div className="pt-2 text-center text-xs text-slate-500 border-t border-slate-100 flex justify-between">
+        <div className="pt-2 text-center text-xs text-muted-foreground border-t border-border flex justify-between">
           {onNavigate && (
-            <button onClick={() => onNavigate('reset-password')} className="text-amber-700 font-bold hover:underline">
+            <button onClick={() => onNavigate('reset-password')} className="text-amber-600 dark:text-amber-400 font-bold hover:underline cursor-pointer">
               Have Reset Token?
             </button>
           )}
           {onNavigate ? (
-            <button onClick={() => onNavigate('login')} className="text-blue-600 font-bold hover:underline">
+            <button onClick={() => onNavigate('login')} className="text-primary font-bold hover:underline cursor-pointer">
               Back to Sign In
             </button>
           ) : (
-            <a href="/login" className="text-blue-600 font-bold hover:underline ml-auto">
+            <a href="/login" className="text-primary font-bold hover:underline ml-auto">
               Back to Sign In
             </a>
           )}
