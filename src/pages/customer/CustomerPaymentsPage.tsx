@@ -4,6 +4,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { bookingService } from '../../services/booking.service';
 import { customerService } from '../../services/customer.service';
 import { Booking } from '../../types/booking';
+import { DocumentViewerModal } from '../../components/common/DocumentViewerModal';
+import { pdfService, PdfDocumentData } from '../../services/pdf.service';
 
 interface PaymentRecord {
   id: string;
@@ -23,10 +25,14 @@ export const CustomerPaymentsPage: React.FC<{ onNavigate?: (s: string) => void }
   const [walletBalance, setWalletBalance] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Top Up Modal
+  // Top Up & Receipt Modals
   const [showTopUpModal, setShowTopUpModal] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState('250');
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentRecord | null>(null);
+  const [docViewerModal, setDocViewerModal] = useState<{
+    type: 'INVOICE' | 'RECEIPT' | 'AGREEMENT';
+    data: PdfDocumentData;
+  } | null>(null);
 
   const fetchPayments = async () => {
     if (!user?.id) return;
@@ -284,14 +290,53 @@ export const CustomerPaymentsPage: React.FC<{ onNavigate?: (s: string) => void }
                 </div>
               </div>
 
-              <button
-                onClick={() => setSelectedReceipt(null)}
-                className="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition-all cursor-pointer"
-              >
-                Close
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  onClick={async () => {
+                    const data: PdfDocumentData = {
+                      bookingId: selectedReceipt.bookingNumber,
+                      bookingNumber: selectedReceipt.bookingNumber,
+                      receiptNumber: selectedReceipt.transactionNo,
+                      transactionNo: selectedReceipt.transactionNo,
+                      customerName: user?.profile ? `${user.profile.firstName} ${user.profile.lastName}` : 'Valued Renter',
+                      customerEmail: user?.email || 'customer@enterprise.com',
+                      vehicleTitle: selectedReceipt.vehicleTitle,
+                      vehiclePlate: 'NY-VIP-88',
+                      startDate: selectedReceipt.date,
+                      endDate: selectedReceipt.date,
+                      totalDays: 1,
+                      dailyRate: selectedReceipt.amount,
+                      subTotal: selectedReceipt.amount * 0.9,
+                      taxAmount: selectedReceipt.amount * 0.1,
+                      securityDeposit: 500,
+                      totalAmount: selectedReceipt.amount,
+                      paymentMethod: `${selectedReceipt.paymentMethod} (•••• ${selectedReceipt.cardLast4})`,
+                    };
+                    await pdfService.generateReceiptPdf(data);
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2"
+                >
+                  Download Official Receipt PDF
+                </button>
+                <button
+                  onClick={() => setSelectedReceipt(null)}
+                  className="w-full py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition-all cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
+        )}
+
+        {/* Document Viewer Modal */}
+        {docViewerModal && (
+          <DocumentViewerModal
+            isOpen={!!docViewerModal}
+            onClose={() => setDocViewerModal(null)}
+            documentType={docViewerModal.type}
+            documentData={docViewerModal.data}
+          />
         )}
       </div>
     </CustomerLayout>

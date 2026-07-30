@@ -128,7 +128,7 @@ const INITIAL_AGREEMENTS: CustomerAgreement[] = [
     totalAmount: 3106.5,
     securityDeposit: 2500,
     termsVersion: 'v2.4 - Luxury Vehicle Indemnity',
-    status: 'SIGNED',
+    status: 'FULLY_SIGNED',
     signedAt: '2026-07-20T14:31:30Z',
     signatureUrl: 'Alexander Wright [E-Signed]',
   },
@@ -146,7 +146,7 @@ const INITIAL_AGREEMENTS: CustomerAgreement[] = [
     totalAmount: 3597,
     securityDeposit: 3000,
     termsVersion: 'v2.3 - Supercar Terms',
-    status: 'SIGNED',
+    status: 'FULLY_SIGNED',
     signedAt: '2026-06-01T11:05:00Z',
     signatureUrl: 'Alexander Wright [E-Signed]',
   },
@@ -325,7 +325,7 @@ export class CustomerRepository {
   async signAgreement(userId: string, agreementId: string, signatureText: string): Promise<CustomerAgreement> {
     const a = this.store.agreements.find((item) => item.id === agreementId && item.userId === userId);
     if (!a) throw new Error('Agreement not found or access denied');
-    a.status = 'SIGNED';
+    a.status = 'FULLY_SIGNED';
     a.signedAt = new Date().toISOString();
     a.signatureUrl = `${signatureText} [E-Signed]`;
     return a;

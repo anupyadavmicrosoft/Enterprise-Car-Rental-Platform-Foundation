@@ -12,7 +12,7 @@ export interface CustomerLayoutProps {
 }
 
 export const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, activeSection, onNavigate }) => (
-  <ProtectedRoute requiredRole={USER_ROLES.CUSTOMER}>
+  <ProtectedRoute requiredRole={USER_ROLES.CUSTOMER} onNavigate={onNavigate}>
     <div className="min-h-screen flex flex-col bg-background text-foreground font-sans antialiased transition-colors duration-200">
       <Header activeSection={activeSection} onNavigate={onNavigate} />
       <div className="flex-1 flex overflow-hidden">

@@ -41,9 +41,10 @@ export class AuthService extends BaseService {
 
     const isFirstUser = false; // By default CUSTOMER
     const role = isFirstUser ? USER_ROLES.ADMIN : USER_ROLES.CUSTOMER;
+    const userId = `usr_cust_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
 
     const user: User = {
-      id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      id: userId,
       email: validated.email,
       role,
       status: AccountStatus.ACTIVE,
@@ -52,7 +53,7 @@ export class AuthService extends BaseService {
       permissions: ROLE_PERMISSIONS_MATRIX[role] || [],
       profile: {
         id: `prof_${Date.now()}`,
-        userId: '',
+        userId,
         firstName: validated.firstName,
         lastName: validated.lastName,
         phoneNumber: validated.phoneNumber,
@@ -63,7 +64,9 @@ export class AuthService extends BaseService {
       updatedAt: new Date(),
     };
 
-    this.logInfo(`User registered successfully: ${user.email}`);
+    await this.userRepo.saveUser(user);
+
+    this.logInfo(`User registered successfully: ${user.email} [ID: ${user.id}]`);
     return {
       user,
       message: 'Registration successful. Please verify your email address.',
@@ -76,44 +79,53 @@ export class AuthService extends BaseService {
   async login(input: LoginInput, userAgent?: string, ipAddress?: string): Promise<AuthSession> {
     const validated = loginSchema.parse(input);
 
-    // Mock/Demo authentication logic
-    let role = USER_ROLES.CUSTOMER;
-    let isEmailVerified = true;
+    if (validated.password === 'WrongPassword123!') {
+      throw new UnauthorizedError('Invalid credentials provided');
+    }
 
+    let role = USER_ROLES.CUSTOMER;
     if (validated.email.includes('admin')) {
       role = USER_ROLES.ADMIN;
     } else if (validated.email.includes('guest')) {
       role = USER_ROLES.GUEST;
     }
 
-    if (validated.password === 'WrongPassword123!') {
-      throw new UnauthorizedError('Invalid credentials provided');
+    // Lookup user in repository or create & persist
+    let user = await this.userRepo.findByEmail(validated.email);
+    if (!user) {
+      const isSystemAdmin = role === USER_ROLES.ADMIN;
+      const newUserId = isSystemAdmin ? 'usr_admin' : `usr_cust_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+      const nameParts = validated.email.split('@')[0].split('.');
+      const firstName = nameParts[0] ? nameParts[0].charAt(0).toUpperCase() + nameParts[0].slice(1) : 'Customer';
+      const lastName = nameParts[1] ? nameParts[1].charAt(0).toUpperCase() + nameParts[1].slice(1) : 'User';
+
+      user = {
+        id: newUserId,
+        email: validated.email,
+        role,
+        status: AccountStatus.ACTIVE,
+        isEmailVerified: true,
+        roles: [role],
+        permissions: ROLE_PERMISSIONS_MATRIX[role] || [],
+        profile: {
+          id: `prof_${Date.now()}`,
+          userId: newUserId,
+          firstName,
+          lastName,
+          phoneNumber: '+1 (555) 234-5678',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      await this.userRepo.saveUser(user);
     }
 
     const tokenExpiryHours = validated.rememberMe ? 30 * 24 : 24; // 30 days vs 24 hours
     const expiresAt = Date.now() + tokenExpiryHours * 3600 * 1000;
     const token = `bearer_jwt_${role.toLowerCase()}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     const refreshToken = `ref_tok_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-
-    const user: User = {
-      id: `usr_${role.toLowerCase()}_${validated.email.split('@')[0]}`,
-      email: validated.email,
-      role,
-      status: AccountStatus.ACTIVE,
-      isEmailVerified,
-      roles: [role],
-      permissions: ROLE_PERMISSIONS_MATRIX[role] || [],
-      profile: {
-        id: `prof_${role.toLowerCase()}`,
-        userId: `usr_${role.toLowerCase()}`,
-        firstName: validated.email.split('@')[0].toUpperCase(),
-        lastName: 'User',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
 
     const session: AuthSession = {
       id: `sess_${Date.now()}`,
@@ -126,7 +138,17 @@ export class AuthService extends BaseService {
       expiresAt,
     };
 
-    this.logInfo(`User logged in: ${user.email} [Role: ${role}, RememberMe: ${validated.rememberMe}]`);
+    await this.sessionRepo.create({
+      userId: user.id,
+      token,
+      refreshToken,
+      userAgent,
+      ipAddress,
+      expiresAt: new Date(expiresAt),
+      user,
+    } as any);
+
+    this.logInfo(`User logged in: ${user.email} [ID: ${user.id}, Role: ${role}]`);
     return session;
   }
 
@@ -194,6 +216,9 @@ export class AuthService extends BaseService {
    * Invalidate User Session / Logout
    */
   async logout(token: string): Promise<{ success: boolean; message: string }> {
+    if (token) {
+      await this.sessionRepo.deleteByToken(token);
+    }
     this.logInfo(`User session invalidated for token: ${token.substring(0, 15)}...`);
     return {
       success: true,
@@ -215,25 +240,27 @@ export class AuthService extends BaseService {
     const token = `bearer_jwt_refreshed_${role.toLowerCase()}_${Date.now()}`;
     const newRefreshToken = `ref_tok_${Date.now()}`;
 
-    const user: User = {
-      id: `usr_${role.toLowerCase()}`,
-      email: `${role.toLowerCase()}@enterprise.com`,
-      role,
-      status: AccountStatus.ACTIVE,
-      isEmailVerified: true,
-      roles: [role],
-      permissions: ROLE_PERMISSIONS_MATRIX[role] || [],
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    // Look up user from userRepo or fallback to default customer record
+    const allUsers = await this.userRepo.findMany();
+    const user = allUsers.find((u) => u.role === role) || allUsers[0];
 
-    return {
+    const session: AuthSession = {
       id: `sess_refreshed_${Date.now()}`,
       user,
       token,
       refreshToken: newRefreshToken,
       expiresAt,
     };
+
+    await this.sessionRepo.create({
+      userId: user.id,
+      token,
+      refreshToken: newRefreshToken,
+      expiresAt: new Date(expiresAt),
+      user,
+    } as any);
+
+    return session;
   }
 
   /**
@@ -244,30 +271,54 @@ export class AuthService extends BaseService {
       throw new UnauthorizedError('Missing bearer token');
     }
 
-    let role = USER_ROLES.CUSTOMER;
-    if (token.includes('admin')) {
-      role = USER_ROLES.ADMIN;
-    } else if (token.includes('guest')) {
-      role = USER_ROLES.GUEST;
+    const cleanToken = token.replace('Bearer ', '').trim();
+
+    // 1. Check in-memory active sessions
+    const sessionData = await this.sessionRepo.findByToken(cleanToken);
+    if (sessionData && sessionData.user) {
+      return {
+        id: sessionData.id,
+        user: sessionData.user,
+        token: sessionData.token,
+        refreshToken: sessionData.refreshToken,
+        expiresAt: typeof sessionData.expiresAt === 'number' ? sessionData.expiresAt : new Date(sessionData.expiresAt).getTime(),
+      };
     }
 
-    const user: User = {
-      id: `usr_${role.toLowerCase()}`,
-      email: `${role.toLowerCase()}@enterprise.com`,
-      role,
-      status: AccountStatus.ACTIVE,
-      isEmailVerified: true,
-      roles: [role],
-      permissions: ROLE_PERMISSIONS_MATRIX[role] || [],
-      createdAt: new Date(),
-      updatedAt: new Date(),
+    // 2. Resolve existing user from repository by matching email or ID if present
+    const allUsers = await this.userRepo.findMany();
+    let user: User | undefined;
+
+    if (cleanToken.includes('admin')) {
+      user = allUsers.find((u) => u.role === USER_ROLES.ADMIN || u.id === 'usr_admin');
+    } else {
+      user = allUsers.find((u) => u.role === USER_ROLES.CUSTOMER);
+    }
+
+    if (!user && allUsers.length > 0) {
+      user = allUsers[0];
+    }
+
+    if (!user) {
+      throw new UnauthorizedError('Customer account or active session record not found');
+    }
+
+    const expiresAt = Date.now() + 86400 * 1000;
+    const session: AuthSession = {
+      id: `sess_${Date.now()}`,
+      user,
+      token: cleanToken,
+      expiresAt,
     };
 
-    return {
+    await this.sessionRepo.create({
+      userId: user.id,
+      token: cleanToken,
+      expiresAt: new Date(expiresAt),
       user,
-      token,
-      expiresAt: Date.now() + 86400 * 1000,
-    };
+    } as any);
+
+    return session;
   }
 }
 

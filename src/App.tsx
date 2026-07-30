@@ -117,13 +117,12 @@ export type PublicPage =
   | 'rbac-matrix';
 
 export default function App() {
-  const { role, login, logout } = useAuth();
+  const { role } = useAuth();
   const { can, permissions, isAdmin, isCustomer, isGuest } = useRBAC();
   const [activePage, setActivePage] = useState<PublicPage>('home');
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('veh-porsche-911');
   const [editVehicleId, setEditVehicleId] = useState<string>('');
   const [initialCategory, setInitialCategory] = useState<string>('all');
-  const [showAuthInspector, setShowAuthInspector] = useState<boolean>(false);
 
   const handleNavigate = (page: string, params?: any) => {
     if (params?.vehicleId) {
@@ -135,7 +134,27 @@ export default function App() {
     if (params?.categoryId) {
       setInitialCategory(params.categoryId);
     }
-    setActivePage(page as PublicPage);
+
+    let targetPage = page as PublicPage;
+
+    // Navigation Guards based on authenticated role
+    if (targetPage.startsWith('admin-')) {
+      if (isGuest()) {
+        targetPage = 'login';
+      } else if (!isAdmin()) {
+        targetPage = 'customer-dashboard';
+      }
+    } else if (targetPage.startsWith('customer-')) {
+      if (isGuest()) {
+        targetPage = 'login';
+      } else if (isAdmin()) {
+        targetPage = 'admin-dashboard';
+      }
+    } else if ((targetPage === 'login' || targetPage === 'register') && !isGuest()) {
+      targetPage = isAdmin() ? 'admin-dashboard' : 'customer-dashboard';
+    }
+
+    setActivePage(targetPage);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -425,99 +444,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground font-sans antialiased transition-colors duration-200">
-      {/* Top Admin / Auth Demo Inspector Bar */}
-      <div className="bg-muted/80 text-foreground text-[11px] py-1 px-4 border-b border-border">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span className="font-bold text-muted-foreground">
-              Enterprise Portal Active | Role Context: <strong className="text-foreground">[{role}]</strong>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setShowAuthInspector(!showAuthInspector)}
-              className="text-xs font-bold text-primary hover:underline cursor-pointer"
-            >
-              {showAuthInspector ? 'Hide Auth Inspector' : 'Show Auth & RBAC Inspector'}
-            </button>
-
-            <button
-              onClick={() => handleNavigate('404')}
-              className="text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              Demo 404
-            </button>
-
-            <button
-              onClick={() => handleNavigate('500')}
-              className="text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              Demo 500
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Auth Inspector Dropdown if toggled */}
-      {showAuthInspector && (
-        <div className="bg-card text-card-foreground border-b border-border p-4">
-          <div className="max-w-7xl mx-auto space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-muted-foreground">Switch Security Role Context:</span>
-              <div className="flex gap-2">
-                <Button size="sm" variant={isGuest() ? 'primary' : 'ghost'} onClick={logout}>
-                  Guest
-                </Button>
-                <Button
-                  size="sm"
-                  variant={isCustomer() ? 'primary' : 'ghost'}
-                  onClick={() => {
-                    login(USER_ROLES.CUSTOMER);
-                    handleNavigate('customer-dashboard');
-                  }}
-                >
-                  Customer
-                </Button>
-                <Button
-                  size="sm"
-                  variant={isAdmin() ? 'primary' : 'ghost'}
-                  onClick={() => {
-                    login(USER_ROLES.ADMIN);
-                    handleNavigate('admin-dashboard');
-                  }}
-                >
-                  Admin
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border">
-              {[
-                { id: 'login', label: 'Login' },
-                { id: 'register', label: 'Register' },
-                { id: 'session-manager', label: 'Session Manager' },
-                { id: 'unauthorized', label: '403 Unauthorized' },
-                { id: 'rbac-matrix', label: 'RBAC Inspector' },
-                { id: 'customer-dashboard', label: 'Customer Portal Dashboard' },
-                { id: 'customer-reservations', label: 'My Reservations' },
-                { id: 'customer-catalog', label: 'Vehicle Catalog' },
-                { id: 'admin-dashboard', label: 'Admin Executive Dashboard' },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => handleNavigate(item.id)}
-                  className="px-2.5 py-1 bg-secondary border border-border rounded text-[11px] font-bold text-secondary-foreground hover:bg-accent cursor-pointer"
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Render Public Navbar ONLY if not in a full Portal Layout */}
       {!isPortalLayout && <Navbar activePage={activePage} onNavigate={handleNavigate} userRole={role} />}
 

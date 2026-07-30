@@ -12,6 +12,7 @@ import { bookingRepository } from '../repositories/booking.repository';
 import { userRepository } from '../repositories/user.repository';
 import { BookingStatus } from '../types/booking';
 import { auditService } from './audit.service';
+import { agreementService } from './agreement.service';
 
 const INITIAL_LICENSES: DriverLicenseVerification[] = [
   {
@@ -81,7 +82,7 @@ const INITIAL_AGREEMENTS: RentalAgreement[] = [
     endDate: '2026-08-04',
     totalAmount: 3106.5,
     securityDeposit: 2500,
-    status: 'SIGNED',
+    status: 'FULLY_SIGNED',
     signedAt: '2026-07-20T14:35:00Z',
     termsVersion: 'v2.4-2026',
     createdAt: '2026-07-20T14:30:00Z',
@@ -98,7 +99,7 @@ const INITIAL_AGREEMENTS: RentalAgreement[] = [
     endDate: '2026-07-29',
     totalAmount: 6322,
     securityDeposit: 3000,
-    status: 'SIGNED',
+    status: 'FULLY_SIGNED',
     signedAt: '2026-07-18T10:20:00Z',
     termsVersion: 'v2.4-2026',
     createdAt: '2026-07-18T10:15:00Z',
@@ -115,7 +116,7 @@ const INITIAL_AGREEMENTS: RentalAgreement[] = [
     endDate: '2026-08-12',
     totalAmount: 2616,
     securityDeposit: 2000,
-    status: 'PENDING_SIGNATURE',
+    status: 'PENDING_CUSTOMER_SIGNATURE',
     termsVersion: 'v2.4-2026',
     createdAt: '2026-07-27T16:00:00Z',
   },
@@ -312,22 +313,29 @@ export class AdminService extends BaseService {
 
   // Agreements
   async listAgreements(): Promise<RentalAgreement[]> {
-    return this.store.agreements;
+    return (await agreementService.getAllAgreements()) as RentalAgreement[];
   }
 
   async updateAgreementStatus(id: string, status: RentalAgreement['status'], adminUserId?: string): Promise<RentalAgreement> {
-    const index = this.store.agreements.findIndex((a) => a.id === id);
-    if (index === -1) throw new Error(`Agreement '${id}' not found`);
+    const ag = await agreementService.getAgreementById(id);
+    if (!ag) throw new Error(`Agreement '${id}' not found`);
 
-    const updated: RentalAgreement = {
-      ...this.store.agreements[index],
-      status,
-      signedAt: status === 'SIGNED' ? new Date().toISOString() : this.store.agreements[index].signedAt,
-    };
+    if (status === 'FULLY_SIGNED') {
+      await agreementService.approveAgreement(id, adminUserId || 'System Administrator');
+    } else if (status === 'REJECTED') {
+      await agreementService.rejectAgreement(id, adminUserId || 'System Administrator', 'Declined by Admin');
+    } else {
+      ag.status = status;
+    }
 
-    this.store.agreements[index] = updated;
     await auditService.recordAction(adminUserId, 'UPDATE_AGREEMENT_STATUS', 'RENTAL_AGREEMENT', { agreementId: id, status });
-    return updated;
+    return ag as RentalAgreement;
+  }
+
+  async companySignAgreement(id: string, adminName: string, signatureDataUrl: string, ipAddress?: string): Promise<RentalAgreement> {
+    const ag = await agreementService.companySignAgreement(id, adminName, signatureDataUrl, ipAddress || '10.0.4.15');
+    await auditService.recordAction('usr_admin', 'COMPANY_SIGN_AGREEMENT', 'RENTAL_AGREEMENT', { agreementId: id, adminName });
+    return ag as RentalAgreement;
   }
 
   // Coupons

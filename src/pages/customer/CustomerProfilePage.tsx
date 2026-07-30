@@ -1,12 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CustomerLayout } from '../../components/layouts/CustomerLayout';
 import { useAuth } from '../../hooks/useAuth';
 import { userRepository } from '../../repositories/user.repository';
 import { customerService } from '../../services/customer.service';
+import { storageService } from '../../supabase/storage';
 import { CustomerEmergencyContact } from '../../types/customer';
+import { Camera, Upload, Trash2, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export const CustomerProfilePage: React.FC<{ onNavigate?: (s: string) => void }> = ({ onNavigate }) => {
   const { user, setUser } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -16,6 +19,11 @@ export const CustomerProfilePage: React.FC<{ onNavigate?: (s: string) => void }>
   const [city, setCity] = useState('');
   const [country, setCountry] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80');
+
+  // Photo upload states
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   // Emergency contact
   const [emergency, setEmergency] = useState<CustomerEmergencyContact>({
@@ -45,6 +53,105 @@ export const CustomerProfilePage: React.FC<{ onNavigate?: (s: string) => void }>
       }
     }
   }, [user]);
+
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setPhotoError(null);
+
+    // Validate type: JPG, JPEG, PNG, WEBP
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type.toLowerCase())) {
+      setPhotoError('Invalid file format. Only JPG, JPEG, PNG, and WEBP formats are allowed.');
+      return;
+    }
+
+    // Validate size: 5MB maximum
+    const maxSizeBytes = 5 * 1024 * 1024;
+    if (file.size > maxSizeBytes) {
+      setPhotoError(`File size (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds the maximum allowed limit of 5MB.`);
+      return;
+    }
+
+    setIsUploadingPhoto(true);
+    setUploadProgress(20);
+
+    try {
+      // Simulate progress & read file
+      const timer = setInterval(() => {
+        setUploadProgress((prev) => (prev < 80 ? prev + 20 : prev));
+      }, 100);
+
+      // Convert to Data URL for instant high-fidelity preview
+      const reader = new FileReader();
+      const dataUrlPromise = new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error('Failed to read image file'));
+        reader.readAsDataURL(file);
+      });
+
+      const dataUrl = await dataUrlPromise;
+      clearInterval(timer);
+      setUploadProgress(90);
+
+      // Try uploading to storage service
+      let uploadedUrl = dataUrl;
+      try {
+        if (user?.id) {
+          const remoteUrl = await storageService.uploadDocument(file, user.id, 'profilePhoto');
+          if (remoteUrl && !remoteUrl.includes('placeholder-supabase')) {
+            uploadedUrl = remoteUrl;
+          }
+        }
+      } catch (err) {
+        console.warn('Storage upload warning, using local preview data URL:', err);
+      }
+
+      setAvatarUrl(uploadedUrl);
+      setUploadProgress(100);
+
+      // Persist directly to profile if user logged in
+      if (user?.id) {
+        const updatedUser = await userRepository.updateProfile(user.id, {
+          avatarUrl: uploadedUrl,
+        });
+        setUser(updatedUser);
+      }
+
+      setMessage({ type: 'success', text: 'Profile photo updated successfully!' });
+    } catch (err: any) {
+      setPhotoError(err.message || 'Error processing photo upload');
+    } finally {
+      setTimeout(() => {
+        setIsUploadingPhoto(false);
+        setUploadProgress(0);
+      }, 400);
+
+      // Clear input value so re-selecting same file triggers onChange
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    const defaultPlaceholder = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
+    setAvatarUrl(defaultPlaceholder);
+    setPhotoError(null);
+
+    if (user?.id) {
+      try {
+        const updatedUser = await userRepository.updateProfile(user.id, {
+          avatarUrl: defaultPlaceholder,
+        });
+        setUser(updatedUser);
+        setMessage({ type: 'success', text: 'Profile photo removed.' });
+      } catch (err: any) {
+        setMessage({ type: 'error', text: 'Failed to update profile image state.' });
+      }
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,20 +214,96 @@ export const CustomerProfilePage: React.FC<{ onNavigate?: (s: string) => void }>
               Personal Information
             </h2>
 
-            <div className="flex flex-col sm:flex-row items-center gap-6 pb-2">
-              <img
-                src={avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80'}
-                alt="Avatar"
-                className="w-20 h-20 rounded-full object-cover border-2 border-blue-500 shadow-md"
+            {/* Profile Photo Upload Module */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 pb-4 border-b border-slate-100">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                onChange={handlePhotoSelect}
+                className="hidden"
               />
-              <div className="flex-1 w-full">
-                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Avatar Image URL</label>
-                <input
-                  type="text"
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500"
+
+              <div className="relative group">
+                <img
+                  src={avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80'}
+                  alt="Driver Avatar"
+                  className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-md ring-2 ring-blue-500/20"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
+                  }}
                 />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploadingPhoto}
+                  className="absolute bottom-0 right-0 p-2 rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-500 transition-all cursor-pointer disabled:opacity-50"
+                  title="Upload / Change Photo"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-900 uppercase">Driver Profile Photo</h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Clear facial photo required for license verification. Formats: JPG, JPEG, PNG, WEBP (Max 5MB).
+                    </p>
+                  </div>
+                </div>
+
+                {/* Progress bar during upload */}
+                {isUploadingPhoto && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-blue-600">
+                      <span className="flex items-center gap-1">
+                        <RefreshCw className="w-3 h-3 animate-spin" /> Uploading photo...
+                      </span>
+                      <span>{uploadProgress}%</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div
+                        className="bg-blue-600 h-full transition-all duration-200"
+                        style={{ width: `${uploadProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Validation error notice */}
+                {photoError && (
+                  <div className="flex items-center gap-2 p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{photoError}</span>
+                  </div>
+                )}
+
+                {/* Action buttons */}
+                <div className="flex items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploadingPhoto}
+                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    {avatarUrl && !avatarUrl.includes('unsplash') ? 'Replace Photo' : 'Upload Profile Photo'}
+                  </button>
+
+                  {avatarUrl && !avatarUrl.includes('unsplash') && (
+                    <button
+                      type="button"
+                      onClick={handleRemovePhoto}
+                      disabled={isUploadingPhoto}
+                      className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-red-50 hover:text-red-600 text-slate-600 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Remove Photo
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 

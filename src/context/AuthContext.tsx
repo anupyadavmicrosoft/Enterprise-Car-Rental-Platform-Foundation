@@ -56,11 +56,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           } catch {}
         }
 
-        if (!restoredUser) {
+        if (!restoredUser || restoredUser.id === 'usr_customer' || restoredUser.id === 'demo_customer' || restoredUser.id === 'mock_customer') {
           const role = cookieRole || (token.includes('admin') ? USER_ROLES.ADMIN : USER_ROLES.CUSTOMER);
+          const isSystemAdmin = role === USER_ROLES.ADMIN;
           restoredUser = {
-            id: `usr_${role.toLowerCase()}`,
-            email: `${role.toLowerCase()}@enterprise.com`,
+            id: isSystemAdmin ? 'usr_admin' : 'usr_cust_1',
+            email: isSystemAdmin ? 'admin@enterprise.com' : 'alexander.wright@luxury-client.com',
             role,
             status: AccountStatus.ACTIVE,
             createdAt: new Date(),
@@ -143,10 +144,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       token = `bearer_jwt_${targetRole.toLowerCase()}_${Date.now()}`;
     }
 
-    if (!activeUser) {
+    if (!activeUser || activeUser.id === 'usr_customer' || activeUser.id === 'demo_customer' || activeUser.id === 'mock_customer') {
+      const isSystemAdmin = targetRole === USER_ROLES.ADMIN;
       activeUser = {
-        id: `usr_${targetRole.toLowerCase()}`,
-        email: `${targetRole.toLowerCase()}@enterprise.com`,
+        id: isSystemAdmin ? 'usr_admin' : 'usr_cust_1',
+        email: isSystemAdmin ? 'admin@enterprise.com' : 'alexander.wright@luxury-client.com',
         role: targetRole,
         status: AccountStatus.ACTIVE,
         createdAt: new Date(),

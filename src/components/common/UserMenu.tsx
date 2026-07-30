@@ -3,8 +3,6 @@ import { useAuth } from '../../hooks/useAuth';
 import { USER_ROLES } from '../../constants/roles';
 import {
   User,
-  Shield,
-  UserCheck,
   LogOut,
   ChevronDown,
   ExternalLink,
@@ -15,7 +13,7 @@ interface UserMenuProps {
 }
 
 export const UserMenu: React.FC<UserMenuProps> = ({ onNavigate }) => {
-  const { user, role, logout, login } = useAuth();
+  const { user, role, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -32,7 +30,9 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onNavigate }) => {
   if (!user) {
     return (
       <button
-        onClick={() => login(USER_ROLES.ADMIN)}
+        onClick={() => {
+          if (onNavigate) onNavigate('login');
+        }}
         className="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-all cursor-pointer"
       >
         Sign In
@@ -87,43 +87,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onNavigate }) => {
               <span className="px-1.5 py-0.5 rounded font-bold uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                 ● Verified
               </span>
-            </div>
-          </div>
-
-          {/* Quick Role Switcher */}
-          <div className="p-1 mb-1 bg-secondary/50 rounded-xl space-y-0.5">
-            <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-              Switch Role
-            </div>
-            <div className="grid grid-cols-2 gap-1">
-              <button
-                onClick={() => {
-                  login(USER_ROLES.ADMIN);
-                  if (onNavigate) onNavigate('admin-dashboard');
-                }}
-                className={`px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                  role === USER_ROLES.ADMIN
-                    ? 'bg-card text-foreground shadow-xs font-bold border border-border'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Shield className="w-3 h-3 text-emerald-500" />
-                <span>Admin</span>
-              </button>
-              <button
-                onClick={() => {
-                  login(USER_ROLES.CUSTOMER);
-                  if (onNavigate) onNavigate('customer-dashboard');
-                }}
-                className={`px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                  role === USER_ROLES.CUSTOMER
-                    ? 'bg-card text-foreground shadow-xs font-bold border border-border'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <UserCheck className="w-3 h-3 text-blue-500" />
-                <span>Customer</span>
-              </button>
             </div>
           </div>
 

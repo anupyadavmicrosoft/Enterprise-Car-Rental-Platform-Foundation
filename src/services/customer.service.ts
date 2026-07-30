@@ -1,6 +1,7 @@
 import { customerRepository, CustomerRepository } from '../repositories/customer.repository';
 import { bookingRepository, BookingRepository } from '../repositories/booking.repository';
 import { userRepository, UserRepository } from '../repositories/user.repository';
+import { agreementService } from './agreement.service';
 import { BookingStatus } from '../types/booking';
 import {
   CustomerDashboardMetrics,
@@ -45,7 +46,7 @@ export class CustomerService {
     // Pending tasks
     const hasLicense = documents.some((d) => d.type === 'DRIVER_LICENSE' && d.status === 'VERIFIED');
     const pendingPayment = userBookings.some((b) => b.status === BookingStatus.PENDING);
-    const pendingSignature = agreements.some((a) => a.status === 'PENDING_SIGNATURE');
+    const pendingSignature = agreements.some((a) => a.status === 'PENDING_CUSTOMER_SIGNATURE');
 
     const recentBookings = [...userBookings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
 
@@ -140,15 +141,27 @@ export class CustomerService {
 
   // Agreements
   async getAgreements(authUserId: string) {
-    return this.customerRepo.getAgreements(authUserId);
+    return agreementService.getAgreementsForUser(authUserId);
   }
 
-  async signAgreement(authUserId: string, agreementId: string, signatureText: string) {
-    const ag = await this.customerRepo.signAgreement(authUserId, agreementId, signatureText);
+  async signAgreement(
+    authUserId: string,
+    agreementId: string,
+    signatureDataUrl: string,
+    signerName: string,
+    ipAddress?: string
+  ) {
+    const ag = await agreementService.customerSignAgreement(
+      agreementId,
+      authUserId,
+      signatureDataUrl,
+      signerName,
+      ipAddress || '192.168.1.100'
+    );
     await this.customerRepo.createNotification({
       userId: authUserId,
       title: 'Rental Agreement Signed 📄',
-      message: `Agreement ${ag.agreementNumber} was successfully signed and recorded.`,
+      message: `Agreement ${ag.agreementNumber} was successfully signed and sent for company approval.`,
       type: 'CONFIRMED',
     });
     return ag;

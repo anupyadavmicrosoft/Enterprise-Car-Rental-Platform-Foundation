@@ -1,4 +1,5 @@
 import { USER_ROLES } from '../constants/roles';
+import { AgreementStatus, AgreementAuditLog } from './customer';
 
 export interface AuditLog {
   id: string;
@@ -35,19 +36,34 @@ export interface RentalAgreement {
   id: string;
   agreementNumber: string;
   bookingId: string;
+  bookingNumber?: string;
   userId: string;
-  userName: string;
+  userName?: string;
   vehicleTitle: string;
   vehiclePlate: string;
   startDate: string;
   endDate: string;
+  dailyRate?: number;
   totalAmount: number;
   securityDeposit: number;
-  status: 'DRAFT' | 'PENDING_SIGNATURE' | 'SIGNED' | 'EXPIRED' | 'TERMINATED';
+  status: AgreementStatus;
+
+  customerSignedAt?: string;
+  customerSignatureUrl?: string;
+  customerIpAddress?: string;
+  customerSignerName?: string;
+
+  companySignedAt?: string;
+  companySignatureUrl?: string;
+  companyIpAddress?: string;
+  companySignerName?: string;
+
+  auditHistory?: AgreementAuditLog[];
+
   signedAt?: string;
   pdfUrl?: string;
   termsVersion: string;
-  createdAt: string;
+  createdAt?: string;
 }
 
 export interface Coupon {

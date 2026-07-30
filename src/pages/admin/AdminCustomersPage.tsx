@@ -153,7 +153,14 @@ export const AdminCustomersPage: React.FC = () => {
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
                         {c.profile?.avatarUrl && c.profile.avatarUrl.trim() !== '' ? (
-                          <img src={c.profile.avatarUrl} alt="Avatar" className="w-8 h-8 rounded-full object-cover border border-slate-200" />
+                          <img
+                            src={c.profile.avatarUrl}
+                            alt="Avatar"
+                            className="w-8 h-8 rounded-full object-cover border border-slate-200"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
+                            }}
+                          />
                         ) : (
                           <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-black flex items-center justify-center text-xs">
                             {c.profile?.firstName?.[0] || 'U'}

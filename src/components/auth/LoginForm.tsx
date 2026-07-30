@@ -62,7 +62,7 @@ export function LoginForm({ onSuccess, onNavigate }: LoginFormProps) {
       login(json.data.user.role, json.data);
       setSuccessMessage(`Welcome back! Authenticated as ${json.data.user.role}.`);
 
-      const targetPage = json.data.user.role === 'ADMIN' ? 'admin-vehicles' : 'customer-layout';
+      const targetPage = json.data.user.role === 'ADMIN' ? 'admin-dashboard' : 'customer-dashboard';
       setTimeout(() => {
         if (onNavigate) {
           onNavigate(targetPage);
@@ -101,10 +101,10 @@ export function LoginForm({ onSuccess, onNavigate }: LoginFormProps) {
       </CardHeader>
 
       <CardContent className="space-y-5">
-        {/* Quick Simulator Preset Buttons */}
+        {/* Demo Credentials Helper */}
         <div className="p-3 bg-muted/60 border border-border rounded-xl">
           <span className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground block mb-2">
-            ⚡ Quick Role Presets:
+            🔑 Fill Demo Account Credentials:
           </span>
           <div className="grid grid-cols-3 gap-1.5">
             <button

@@ -1,21 +1,43 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CustomerLayout } from '../../components/layouts/CustomerLayout';
 import { useAuth } from '../../hooks/useAuth';
 import { customerService } from '../../services/customer.service';
 import { CustomerDocument, DocumentType } from '../../types/customer';
+import { DriverDocuments } from '../../types/booking';
+import { CustomerDocumentUploadModule } from '../../components/customer/CustomerDocumentUploadModule';
+import { Upload, FileText, Check, AlertCircle, RefreshCw } from 'lucide-react';
+
+const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf'];
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 export const CustomerDocumentsPage: React.FC<{ onNavigate?: (s: string) => void }> = ({ onNavigate }) => {
   const { user } = useAuth();
   const [documents, setDocuments] = useState<CustomerDocument[]>([]);
+  const [driverDocs, setDriverDocs] = useState<DriverDocuments>({
+    licenseFrontUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
+    licenseBackUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80',
+    governmentIdUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
+    passportUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
+    selfieUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+    vehicleInsuranceAccepted: true,
+    termsAccepted: true,
+    verificationStatus: 'PENDING',
+  });
   const [isLoading, setIsLoading] = useState(true);
 
-  // Upload Modal
+  // Upload Modal state
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [docType, setDocType] = useState<DocumentType>('DRIVER_LICENSE');
   const [docTitle, setDocTitle] = useState('');
   const [docNumber, setDocNumber] = useState('');
-  const [fileUrl, setFileUrl] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [modalSuccess, setModalSuccess] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadDocs = async () => {
     if (!user?.id) return;
@@ -34,29 +56,113 @@ export const CustomerDocumentsPage: React.FC<{ onNavigate?: (s: string) => void 
     loadDocs();
   }, [user?.id]);
 
+  const handleFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setModalError(null);
+    if (!file) return;
+
+    // Format validation
+    const ext = '.' + file.name.split('.').pop()?.toLowerCase();
+    const validExt = ALLOWED_EXTENSIONS.includes(ext);
+    const validMime = ALLOWED_MIME_TYPES.includes(file.type);
+    if (!validExt && !validMime) {
+      setModalError(`Invalid format "${file.name}". Allowed types: JPG, JPEG, PNG, PDF.`);
+      setSelectedFile(null);
+      return;
+    }
+
+    // Size validation
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      setModalError(`File size (${sizeMb} MB) exceeds maximum allowed limit of 10 MB.`);
+      setSelectedFile(null);
+      return;
+    }
+
+    setSelectedFile(file);
+    if (!docTitle) {
+      setDocTitle(file.name.replace(/\.[^/.]+$/, ''));
+    }
+  };
+
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
 
+    if (!selectedFile) {
+      setModalError('Please select a file to upload (JPG, PNG, or PDF).');
+      return;
+    }
+
     setIsUploading(true);
+    setUploadProgress(15);
+    setModalError(null);
+    setModalSuccess(null);
+
+    const progressTimer = setInterval(() => {
+      setUploadProgress((prev) => (prev >= 85 ? prev : prev + 25));
+    }, 120);
+
     try {
+      // Read file to base64 Data URL
+      const fileDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error('Failed to read file.'));
+        reader.readAsDataURL(selectedFile);
+      });
+
+      let finalUrl = fileDataUrl;
+
+      // Send upload request to backend API
+      try {
+        const res = await fetch('/api/v1/documents/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: user.id,
+            docType,
+            fileData: fileDataUrl,
+            fileName: selectedFile.name,
+          }),
+        });
+        if (res.ok) {
+          const resData = await res.json();
+          if (resData.url && !resData.url.includes('placeholder-supabase')) {
+            finalUrl = resData.url;
+          }
+        }
+      } catch (apiErr) {
+        console.warn('API upload fallback to local URL:', apiErr);
+      }
+
+      clearInterval(progressTimer);
+      setUploadProgress(100);
+
+      const sizeMb = (selectedFile.size / (1024 * 1024)).toFixed(2) + ' MB';
+
       await customerService.uploadDocument(user.id, {
         type: docType,
         title: docTitle || `${docType.replace('_', ' ')} Document`,
         documentNumber: docNumber,
-        fileUrl: fileUrl || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80',
-        fileName: `${docType.toLowerCase()}_${Date.now()}.pdf`,
-        fileSize: '1.5 MB',
+        fileUrl: finalUrl,
+        fileName: selectedFile.name,
+        fileSize: sizeMb,
         status: 'PENDING',
       });
 
-      setShowUploadModal(false);
-      setDocTitle('');
-      setDocNumber('');
-      setFileUrl('');
-      loadDocs();
-    } catch (err) {
-      alert('Failed to upload document');
+      setModalSuccess('Document uploaded successfully!');
+      setTimeout(() => {
+        setShowUploadModal(false);
+        setDocTitle('');
+        setDocNumber('');
+        setSelectedFile(null);
+        setModalSuccess(null);
+        loadDocs();
+      }, 800);
+    } catch (err: any) {
+      clearInterval(progressTimer);
+      setModalError(err.message || 'Failed to upload document.');
     } finally {
       setIsUploading(false);
     }
@@ -85,6 +191,23 @@ export const CustomerDocumentsPage: React.FC<{ onNavigate?: (s: string) => void 
           >
             <span>📤</span> Upload Document
           </button>
+        </div>
+
+        {/* Primary Required Documents Upload Module */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <CustomerDocumentUploadModule
+            documents={driverDocs}
+            onDocumentsChange={(updated) => setDriverDocs(updated)}
+            userId={user?.id}
+            title="Required Driver Verification Documents"
+            subtitle="Upload or change your Driving License (Front & Back), Government ID/Passport, and Selfie with License."
+          />
+        </div>
+
+        {/* Additional Documents Section Header */}
+        <div className="pt-4 border-t border-slate-200">
+          <h2 className="text-lg font-black text-slate-900">Additional Uploaded Documents</h2>
+          <p className="text-xs text-slate-500">Other compliance records and proof of residence documents.</p>
         </div>
 
         {/* Documents List */}
@@ -219,21 +342,87 @@ export const CustomerDocumentsPage: React.FC<{ onNavigate?: (s: string) => void 
                   />
                 </div>
 
+                {/* Validation messages inside modal */}
+                {modalError && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                    <span>{modalError}</span>
+                  </div>
+                )}
+
+                {modalSuccess && (
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                    <Check className="w-4 h-4 shrink-0 text-emerald-600" />
+                    <span>{modalSuccess}</span>
+                  </div>
+                )}
+
+                {/* File picker input */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Document Image / PDF URL</label>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                    Document File (JPG, PNG, or PDF)
+                  </label>
                   <input
-                    type="text"
-                    placeholder="Paste image/PDF link or drag & drop"
-                    value={fileUrl}
-                    onChange={(e) => setFileUrl(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500"
+                    type="file"
+                    ref={fileInputRef}
+                    accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                    onChange={handleFilePicked}
+                    className="hidden"
                   />
+
+                  <div
+                    onClick={() => {
+                      if (fileInputRef.current) {
+                        fileInputRef.current.value = '';
+                        fileInputRef.current.click();
+                      }
+                    }}
+                    className="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/40 rounded-2xl p-4 text-center cursor-pointer transition-all"
+                  >
+                    <Upload className="w-6 h-6 text-slate-400 mx-auto mb-1.5" />
+                    {selectedFile ? (
+                      <div>
+                        <span className="text-xs font-bold text-slate-900 block truncate max-w-[260px] mx-auto">
+                          📄 {selectedFile.name}
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-semibold">
+                          {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • Click to replace file
+                        </span>
+                      </div>
+                    ) : (
+                      <div>
+                        <span className="text-xs font-bold text-blue-600 block">Click to select document file</span>
+                        <span className="text-[10px] text-slate-400">Supported formats: JPG, JPEG, PNG, PDF (Max 10MB)</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                {/* Progress bar if uploading */}
+                {isUploading && (
+                  <div className="space-y-1.5 p-3 bg-blue-50 rounded-xl border border-blue-100">
+                    <div className="flex justify-between text-xs font-bold text-blue-900">
+                      <span className="flex items-center gap-1.5">
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                        Uploading document...
+                      </span>
+                      <span>{uploadProgress}%</span>
+                    </div>
+                    <div className="w-full h-2 bg-blue-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-600 rounded-full transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex gap-3 pt-3">
                   <button
                     type="button"
-                    onClick={() => setShowUploadModal(false)}
+                    onClick={() => {
+                      setShowUploadModal(false);
+                      setModalError(null);
+                      setModalSuccess(null);
+                      setSelectedFile(null);
+                    }}
                     className="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-50 cursor-pointer"
                   >
                     Cancel

@@ -12,7 +12,7 @@ export interface AdminLayoutProps {
 }
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, activeSection, onNavigate }) => (
-  <ProtectedRoute requiredRole={USER_ROLES.ADMIN}>
+  <ProtectedRoute requiredRole={USER_ROLES.ADMIN} onNavigate={onNavigate}>
     <div className="min-h-screen flex flex-col bg-background text-foreground font-sans antialiased selection:bg-primary selection:text-primary-foreground transition-colors duration-200">
       <Header activeSection={activeSection} onNavigate={onNavigate} />
       <div className="flex-1 flex overflow-hidden">

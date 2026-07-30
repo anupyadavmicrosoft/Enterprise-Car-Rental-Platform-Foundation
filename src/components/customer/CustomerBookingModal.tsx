@@ -3,6 +3,7 @@ import { VehicleExtended } from '../../data/mockVehicles';
 import { useAuth } from '../../hooks/useAuth';
 import { bookingService } from '../../services/booking.service';
 import { DriverInfo, DriverDocuments, Booking } from '../../types/booking';
+import { CustomerDocumentUploadModule } from './CustomerDocumentUploadModule';
 import { CheckCircle, ShieldCheck, Calendar, Clock, MapPin, CreditCard, Upload, AlertCircle, Car, ArrowRight, User as UserIcon, FileText, ChevronRight } from 'lucide-react';
 
 export interface CustomerBookingModalProps {
@@ -483,44 +484,13 @@ export const CustomerBookingModal: React.FC<CustomerBookingModalProps> = ({
           {/* STEP 3: Driver Documents */}
           {step === 3 && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-                <FileText className="w-4 h-4 text-blue-600" />
-                <h3 className="font-black text-slate-900 text-sm">Identity & Driver License Upload</h3>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-center space-y-2">
-                  <span className="text-[10px] font-black uppercase text-slate-500 block">Driving License (Front)</span>
-                  <img src={documents.licenseFrontUrl} alt="License Front" className="w-full h-24 object-cover rounded-xl border border-slate-200 shadow-xs" />
-                  <button className="px-3 py-1 bg-white border border-slate-300 rounded-lg text-[10px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
-                    📷 Change Document
-                  </button>
-                </div>
-
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-center space-y-2">
-                  <span className="text-[10px] font-black uppercase text-slate-500 block">Driving License (Back)</span>
-                  <img src={documents.licenseBackUrl} alt="License Back" className="w-full h-24 object-cover rounded-xl border border-slate-200 shadow-xs" />
-                  <button className="px-3 py-1 bg-white border border-slate-300 rounded-lg text-[10px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
-                    📷 Change Document
-                  </button>
-                </div>
-
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-center space-y-2">
-                  <span className="text-[10px] font-black uppercase text-slate-500 block">Government ID / Passport</span>
-                  <img src={documents.governmentIdUrl} alt="Govt ID" className="w-full h-24 object-cover rounded-xl border border-slate-200 shadow-xs" />
-                  <button className="px-3 py-1 bg-white border border-slate-300 rounded-lg text-[10px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
-                    📷 Change Document
-                  </button>
-                </div>
-
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-center space-y-2">
-                  <span className="text-[10px] font-black uppercase text-slate-500 block">Verification Selfie with License</span>
-                  <img src={documents.selfieUrl} alt="Selfie" className="w-full h-24 object-cover rounded-xl border border-slate-200 shadow-xs" />
-                  <button className="px-3 py-1 bg-white border border-slate-300 rounded-lg text-[10px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
-                    📷 Change Document
-                  </button>
-                </div>
-              </div>
+              <CustomerDocumentUploadModule
+                documents={documents}
+                onDocumentsChange={(updatedDocs) => setDocuments(updatedDocs)}
+                userId={user?.id}
+                title="Identity & Driver License Upload"
+                subtitle="Upload or update your required compliance documents before checkout."
+              />
 
               {/* Checkboxes */}
               <div className="space-y-3 pt-3 border-t border-slate-100">

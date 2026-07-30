@@ -3,6 +3,9 @@ import { CustomerLayout } from '../../components/layouts/CustomerLayout';
 import { useAuth } from '../../hooks/useAuth';
 import { bookingService } from '../../services/booking.service';
 import { Booking, BookingStatus } from '../../types/booking';
+import { CustomerDocumentUploadModule } from '../../components/customer/CustomerDocumentUploadModule';
+import { DocumentViewerModal } from '../../components/common/DocumentViewerModal';
+import { pdfService, PdfDocumentData } from '../../services/pdf.service';
 
 export const CustomerReservationsPage: React.FC<{ onNavigate?: (s: string) => void }> = ({ onNavigate }) => {
   const { user } = useAuth();
@@ -14,6 +17,10 @@ export const CustomerReservationsPage: React.FC<{ onNavigate?: (s: string) => vo
   // Modals
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [showInvoiceModal, setShowInvoiceModal] = useState<Booking | null>(null);
+  const [docViewerModal, setDocViewerModal] = useState<{
+    type: 'INVOICE' | 'RECEIPT' | 'AGREEMENT';
+    data: PdfDocumentData;
+  } | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
   const fetchBookings = async () => {
@@ -305,6 +312,22 @@ export const CustomerReservationsPage: React.FC<{ onNavigate?: (s: string) => vo
                 </div>
               </div>
 
+              {/* Uploaded Documents for this Reservation */}
+              {selectedBooking.documents && (
+                <div className="mb-6 pt-4 border-t border-slate-200">
+                  <CustomerDocumentUploadModule
+                    documents={selectedBooking.documents}
+                    bookingId={selectedBooking.id}
+                    userId={user?.id}
+                    title="Reservation Driver Documents"
+                    subtitle="Manage and update identity documents attached to this reservation."
+                    onDocumentsChange={(updatedDocs) => {
+                      setSelectedBooking((prev) => (prev ? { ...prev, documents: updatedDocs } : null));
+                    }}
+                  />
+                </div>
+              )}
+
               <div className="flex items-center justify-between pt-4 border-t border-slate-200">
                 {selectedBooking.status === BookingStatus.CONFIRMED || selectedBooking.status === BookingStatus.PENDING ? (
                   <button
@@ -371,14 +394,44 @@ export const CustomerReservationsPage: React.FC<{ onNavigate?: (s: string) => vo
 
               <div className="flex gap-3">
                 <button
-                  onClick={() => alert('Invoice PDF downloaded successfully!')}
-                  className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all cursor-pointer"
+                  onClick={async () => {
+                    const data: PdfDocumentData = {
+                      bookingId: showInvoiceModal.id,
+                      bookingNumber: showInvoiceModal.bookingNumber,
+                      invoiceNumber: `INV-${showInvoiceModal.bookingNumber}`,
+                      customerName: user?.profile ? `${user.profile.firstName} ${user.profile.lastName}` : 'Valued Client',
+                      customerEmail: user?.email || 'customer@enterprise.com',
+                      vehicleTitle: showInvoiceModal.vehicle?.title || 'Luxury Performance Model',
+                      vehiclePlate: 'NY-VIP-88',
+                      startDate: new Date(showInvoiceModal.startDate).toLocaleDateString(),
+                      endDate: new Date(showInvoiceModal.endDate).toLocaleDateString(),
+                      totalDays: showInvoiceModal.totalDays,
+                      dailyRate: showInvoiceModal.dailyRate,
+                      subTotal: showInvoiceModal.subTotal || showInvoiceModal.dailyRate * showInvoiceModal.totalDays,
+                      taxAmount: showInvoiceModal.taxAmount || 45,
+                      insuranceAmount: 45,
+                      securityDeposit: 500,
+                      totalAmount: showInvoiceModal.totalAmount,
+                    };
+                    await pdfService.generateInvoicePdf(data);
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   Download PDF Invoice
                 </button>
               </div>
             </div>
           </div>
+        )}
+
+        {/* Document Viewer Modal */}
+        {docViewerModal && (
+          <DocumentViewerModal
+            isOpen={!!docViewerModal}
+            onClose={() => setDocViewerModal(null)}
+            documentType={docViewerModal.type}
+            documentData={docViewerModal.data}
+          />
         )}
       </div>
     </CustomerLayout>

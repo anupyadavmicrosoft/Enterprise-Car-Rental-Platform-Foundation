@@ -40,6 +40,27 @@ export interface CustomerNotification {
   createdAt: string;
 }
 
+export type AgreementStatus =
+  | 'DRAFT'
+  | 'GENERATED'
+  | 'PENDING_CUSTOMER_SIGNATURE'
+  | 'CUSTOMER_SIGNED'
+  | 'PENDING_COMPANY_SIGNATURE'
+  | 'FULLY_SIGNED'
+  | 'REJECTED'
+  | 'EXPIRED'
+  | 'CANCELLED';
+
+export interface AgreementAuditLog {
+  id: string;
+  action: 'Agreement Generated' | 'Customer Signed' | 'Company Signed' | 'Agreement Approved' | 'Agreement Rejected' | 'Agreement Downloaded' | 'Agreement Emailed' | 'Agreement Replaced' | 'Agreement Cancelled';
+  actorName: string;
+  actorRole: 'CUSTOMER' | 'ADMIN' | 'SYSTEM';
+  timestamp: string;
+  ipAddress?: string;
+  notes?: string;
+}
+
 export interface CustomerAgreement {
   id: string;
   agreementNumber: string;
@@ -54,7 +75,22 @@ export interface CustomerAgreement {
   totalAmount: number;
   securityDeposit: number;
   termsVersion: string;
-  status: 'SIGNED' | 'PENDING_SIGNATURE' | 'EXPIRED';
+  status: AgreementStatus;
+
+  // Signatures & IP audit
+  customerSignedAt?: string;
+  customerSignatureUrl?: string;
+  customerIpAddress?: string;
+  customerSignerName?: string;
+
+  companySignedAt?: string;
+  companySignatureUrl?: string;
+  companyIpAddress?: string;
+  companySignerName?: string;
+
+  auditHistory?: AgreementAuditLog[];
+
+  // Fallback / legacy compatibility
   signedAt?: string;
   signatureUrl?: string;
 }

@@ -4,6 +4,7 @@ import { USER_ROLES } from '../constants/roles';
 
 export interface IUserRepository extends IBaseRepository<User> {
   findByEmail(email: string): Promise<User | null>;
+  saveUser(user: User): Promise<User>;
   searchCustomers(params: {
     query?: string;
     status?: AccountStatus | 'ALL';
@@ -157,6 +158,22 @@ export class UserRepository extends BaseRepository<User> implements IUserReposit
   async findByEmail(email: string): Promise<User | null> {
     const user = this.store.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
     return user || null;
+  }
+
+  async saveUser(user: User): Promise<User> {
+    const existingIdx = this.store.users.findIndex(
+      (u) => u.id === user.id || u.email.toLowerCase() === user.email.toLowerCase()
+    );
+    if (existingIdx !== -1) {
+      this.store.users[existingIdx] = {
+        ...this.store.users[existingIdx],
+        ...user,
+        updatedAt: new Date(),
+      };
+      return this.store.users[existingIdx];
+    }
+    this.store.users.unshift(user);
+    return user;
   }
 
   async findMany(): Promise<User[]> {

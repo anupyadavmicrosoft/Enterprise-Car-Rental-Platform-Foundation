@@ -1,20 +1,17 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { USER_ROLES } from '../../constants/roles';
 import {
   Car,
   ChevronDown,
   Bell,
   Search,
   Building2,
-  UserCheck,
   LogOut,
-  Shield,
   Command,
 } from 'lucide-react';
 
 export const Topbar: React.FC = () => {
-  const { user, role, logout, login } = useAuth();
+  const { user, logout } = useAuth();
   const [showOrgDropdown, setShowOrgDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
 
@@ -75,26 +72,6 @@ export const Topbar: React.FC = () => {
 
       {/* Right Controls */}
       <div className="flex items-center gap-3">
-        {/* Role Switcher */}
-        <div className="flex items-center bg-muted p-1 rounded-xl border border-border">
-          <button
-            onClick={() => login(USER_ROLES.ADMIN)}
-            className={`px-2.5 py-1 text-[11px] font-bold rounded-lg cursor-pointer flex items-center gap-1 ${
-              role === USER_ROLES.ADMIN ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
-            }`}
-          >
-            <Shield className="w-3 h-3" /> Admin
-          </button>
-          <button
-            onClick={() => login(USER_ROLES.CUSTOMER)}
-            className={`px-2.5 py-1 text-[11px] font-bold rounded-lg cursor-pointer flex items-center gap-1 ${
-              role === USER_ROLES.CUSTOMER ? 'bg-blue-600 text-white' : 'text-muted-foreground'
-            }`}
-          >
-            <UserCheck className="w-3 h-3" /> Customer
-          </button>
-        </div>
-
         {/* Bell Notifications */}
         <button className="relative p-2 rounded-xl text-muted-foreground hover:text-foreground cursor-pointer">
           <Bell className="w-4 h-4" />

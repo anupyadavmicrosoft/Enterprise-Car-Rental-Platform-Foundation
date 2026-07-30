@@ -9,8 +9,40 @@ import { notificationService } from './src/services/notification.service';
 import { documentService } from './src/services/document.service';
 import { auditService } from './src/services/audit.service';
 import { adminService } from './src/services/admin.service';
+import { authService } from './src/services/auth.service';
+import { userRepository } from './src/repositories/user.repository';
 import { storageService } from './src/supabase/storage';
 import { BookingStatus } from './src/types/booking';
+import { USER_ROLES } from './src/constants/roles';
+import authRouter from './src/routes/auth.routes';
+
+async function resolveCustomerUser(req: express.Request, fallbackUserId?: string) {
+  const authHeader = req.headers.authorization || req.headers.Authorization;
+  if (authHeader) {
+    const token = String(authHeader).replace('Bearer ', '').trim();
+    try {
+      const session = await authService.authenticateSession(token);
+      if (session && session.user) {
+        return session.user;
+      }
+    } catch {}
+  }
+
+  const userId = req.body?.userId || req.query?.userId || fallbackUserId;
+  if (userId && userId !== 'usr_customer' && userId !== 'demo_customer' && userId !== 'mock_customer') {
+    const user = await userRepository.findById(String(userId));
+    if (user) return user;
+    const userByEmail = await userRepository.findByEmail(String(userId));
+    if (userByEmail) return userByEmail;
+  }
+
+  // Find active customer in user repository
+  const allUsers = await userRepository.findMany();
+  const customer = allUsers.find((u) => u.role === USER_ROLES.CUSTOMER);
+  if (customer) return customer;
+
+  throw new Error('Customer identity could not be resolved. Customer user record does not exist.');
+}
 
 async function startServer() {
   const app = express();
@@ -20,6 +52,9 @@ async function startServer() {
 
   // API Routes
   const router = express.Router();
+
+  // Auth routes
+  router.use('/auth', authRouter);
 
   // Health check
   router.get('/health', (req, res) => {
@@ -32,10 +67,10 @@ async function startServer() {
   router.post('/bookings', async (req, res) => {
     try {
       const { userId, ...dto } = req.body;
-      const effectiveUserId = userId || 'usr_cust_1';
+      const customer = await resolveCustomerUser(req, userId);
 
       // Execute transactional booking creation
-      const booking = await bookingService.createBooking(effectiveUserId, dto);
+      const booking = await bookingService.createBooking(customer.id, dto);
       res.status(201).json({
         success: true,
         message: 'Booking created successfully',
@@ -158,31 +193,90 @@ async function startServer() {
     }
   });
 
-  // DOCUMENT UPLOAD ENDPOINT (Supabase Storage)
+  // DOCUMENT UPLOAD ENDPOINT (Supabase Storage & Persistence)
   router.post('/documents/upload', async (req, res) => {
     try {
       const { bookingId, userId, docType, fileData, fileName } = req.body;
+      const customer = await resolveCustomerUser(req, userId);
+      const effectiveUserId = customer.id;
       let publicUrl = fileData;
 
       if (fileData && fileData.startsWith('data:')) {
-        // Convert base64 to File or Buffer and upload to Supabase Storage
-        const base64Content = fileData.split(',')[1];
-        const buffer = Buffer.from(base64Content, 'base64');
-        const mime = fileData.split(';')[0].split(':')[1] || 'image/jpeg';
-        const file = new File([buffer], fileName || `${docType}.jpg`, { type: mime });
+        try {
+          const base64Content = fileData.split(',')[1];
+          const buffer = Buffer.from(base64Content, 'base64');
+          const mime = fileData.split(';')[0].split(':')[1] || 'image/jpeg';
+          const file = new File([buffer], fileName || `${docType}.jpg`, { type: mime });
 
-        publicUrl = await storageService.uploadDocument(file, userId || 'usr_cust_1', docType || 'license');
+          const uploadedUrl = await storageService.uploadDocument(file, effectiveUserId, docType || 'license');
+          if (uploadedUrl && !uploadedUrl.includes('placeholder-supabase')) {
+            publicUrl = uploadedUrl;
+          }
+        } catch (stgErr) {
+          console.warn('[Storage Warning] Supabase storage upload fallback to base64 Data URL:', stgErr);
+        }
       }
 
       const storedDoc = await documentService.uploadAndRegisterDocument({
         bookingId,
-        userId: userId || 'usr_cust_1',
+        userId: effectiveUserId,
         docType: docType || 'licenseFront',
         fileUrl: publicUrl,
         fileName,
       });
 
-      res.json({ success: true, document: storedDoc });
+      // Sync booking document if bookingId provided
+      if (bookingId) {
+        try {
+          const booking = await bookingService.getBookingById(bookingId);
+          if (booking) {
+            const urlKeyMap: Record<string, string> = {
+              licenseFront: 'licenseFrontUrl',
+              licenseBack: 'licenseBackUrl',
+              governmentId: 'governmentIdUrl',
+              passport: 'passportUrl',
+              selfie: 'selfieUrl',
+              addressProof: 'addressProofUrl',
+            };
+            const propKey = urlKeyMap[docType];
+            if (propKey) {
+              const updatedDocs = {
+                ...(booking.documents || {}),
+                [propKey]: publicUrl,
+                verificationStatus: 'PENDING' as const,
+              };
+              await bookingService.updateBooking(bookingId, { documents: updatedDocs as any });
+            }
+          }
+        } catch (bErr) {
+          console.warn('[Booking Sync Warning] Failed to sync booking document:', bErr);
+        }
+      }
+
+      // Sync customer repository documents
+      try {
+        const docTypeMap: Record<string, any> = {
+          licenseFront: 'DRIVER_LICENSE',
+          licenseBack: 'DRIVER_LICENSE',
+          governmentId: 'GOVERNMENT_ID',
+          passport: 'PASSPORT',
+          selfie: 'DRIVER_LICENSE',
+          addressProof: 'PROOF_OF_ADDRESS',
+        };
+        const mappedType = docTypeMap[docType] || 'DRIVER_LICENSE';
+        await customerService.uploadDocument(effectiveUserId, {
+          type: mappedType,
+          title: fileName || `${docType} Upload`,
+          fileUrl: publicUrl,
+          fileName: fileName || `${docType}.jpg`,
+          fileSize: '2.5 MB',
+          status: 'PENDING',
+        });
+      } catch (cErr) {
+        console.warn('[Customer Sync Warning] Failed to sync customer doc:', cErr);
+      }
+
+      res.json({ success: true, url: publicUrl, document: storedDoc });
     } catch (err: any) {
       console.error('[API Error] Document upload failed:', err);
       res.status(500).json({ success: false, error: err.message });
@@ -202,8 +296,8 @@ async function startServer() {
   // NOTIFICATIONS ENDPOINTS
   router.get('/notifications', async (req, res) => {
     try {
-      const userId = (req.query.userId as string) || 'usr_cust_1';
-      const notifications = await notificationService.getUserNotifications(userId);
+      const customer = await resolveCustomerUser(req, req.query.userId as string);
+      const notifications = await notificationService.getUserNotifications(customer.id);
       res.json({ success: true, data: notifications });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err.message });
