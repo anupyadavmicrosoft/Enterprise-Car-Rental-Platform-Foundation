@@ -79,7 +79,7 @@ export const SEOMetadata: React.FC<SEOMetadataProps> = ({
 
   return (
     <>
-      {/* HTML Metadata Comments for Next.js Head & SEO Inspection */}
+      {/* HTML Metadata Comments for SEO Inspection */}
       <div className="hidden" data-seo-title={fullTitle} data-seo-desc={description}>
         {/*
           SEO Metadata Head Injector:

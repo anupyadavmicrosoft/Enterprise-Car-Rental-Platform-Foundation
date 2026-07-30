@@ -9,11 +9,10 @@ ENTERPRISE CAR RENTAL PLATFORM - ARCHITECTURE SPECIFICATION & LAYER BOUNDARIES
 
   [ CLIENT / USER INTERFACE ]
   ┌──────────────────────────────────────────────────────────────────────────────────┐
-  │  Next.js 15 App Router / React 19 Frontend Components                             │
-  │  ├── (public)     → Landing Page, Search, Vehicle Details Catalog               │
-  │  ├── (auth)       → Login, Register, Password Reset                              │
-  │  ├── (customer)   → Customer Dashboard, Bookings, Payments, Driver Profile       │
-  │  └── (admin)      → Admin Portal, Fleet Management, Revenue Analytics, Audits   │
+  │  Vite / React 19 Frontend Components                                              │
+  │  ├── Pages        → Landing Page, Search, Vehicle Catalog, Auth & Dashboards     │
+  │  ├── Components   → Navbar, Footer, Admin & Customer Portals                     │
+  │  └── Contexts     → ThemeProvider, AuthProvider, RBAC Provider                   │
   └───────────────────────────────┬──────────────────────────────────────────────────┘
                                   │ (HTTPS REST API / JSON Payload)
                                   ▼
@@ -73,7 +72,7 @@ ENTERPRISE CAR RENTAL PLATFORM - ARCHITECTURE SPECIFICATION & LAYER BOUNDARIES
 
 export const FOLDER_EXPLANATIONS = {
   'prisma/': 'Database ORM layer containing schema.prisma, DDL migration SQL scripts, and database seed scripts.',
-  'src/app/': 'Next.js App Router structure defining isolated public, customer, admin, and API v1 route groups.',
+  'src/pages/': 'Vite SPA page components defining public, customer, and admin routes.',
   'src/components/ui/': 'Shared primitive UI design system components (Button, Input, Card, Modal, Table, Skeleton).',
   'src/components/common/': 'Common page components including Header, Footer, Sidebar, PageHeader, StatsCard, and ErrorBoundary.',
   'src/components/layouts/': 'Layout wrappers providing role-isolated boundaries for Public, Auth, Customer, and Admin routes.',
