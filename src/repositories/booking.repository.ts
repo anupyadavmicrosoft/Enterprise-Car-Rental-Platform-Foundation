@@ -271,7 +271,42 @@ class BookingDataStore {
   public bookings: Booking[] = [];
 
   private constructor() {
+    this.loadFromStorage();
+  }
+
+  public loadFromStorage() {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const stored = localStorage.getItem('enterprise_car_rental_bookings');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            this.bookings = parsed.map((b: any) => ({
+              ...b,
+              startDate: new Date(b.startDate),
+              endDate: new Date(b.endDate),
+              createdAt: new Date(b.createdAt),
+              updatedAt: new Date(b.updatedAt),
+            }));
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load bookings from localStorage:', e);
+      }
+    }
     this.bookings = [...INITIAL_BOOKINGS];
+    this.saveToStorage();
+  }
+
+  public saveToStorage() {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        localStorage.setItem('enterprise_car_rental_bookings', JSON.stringify(this.bookings));
+      } catch (e) {
+        console.error('Failed to save bookings to localStorage:', e);
+      }
+    }
   }
 
   public static getInstance(): BookingDataStore {
@@ -296,21 +331,25 @@ export class BookingRepository extends BaseRepository<Booking> implements IBooki
   }
 
   async findById(id: string): Promise<Booking | null> {
+    this.store.loadFromStorage();
     const b = this.store.bookings.find((item) => item.id === id || item.bookingNumber === id);
     if (!b) return null;
     return this.populateBooking(b);
   }
 
   async findMany(): Promise<Booking[]> {
+    this.store.loadFromStorage();
     return Promise.all(this.store.bookings.map((b) => this.populateBooking(b)));
   }
 
   async findByUserId(userId: string): Promise<Booking[]> {
+    this.store.loadFromStorage();
     const userBookings = this.store.bookings.filter((b) => b.userId === userId);
     return Promise.all(userBookings.map((b) => this.populateBooking(b)));
   }
 
   async checkVehicleAvailability(vehicleId: string, startDate: Date, endDate: Date, excludeBookingId?: string): Promise<boolean> {
+    this.store.loadFromStorage();
     const start = new Date(startDate).getTime();
     const end = new Date(endDate).getTime();
 
@@ -343,7 +382,7 @@ export class BookingRepository extends BaseRepository<Booking> implements IBooki
       list = list.filter((b) => b.status === params.status);
     }
 
-    if (params.vehicleId && params.vehicleId !== 'all') {
+    if (params.vehicleId && params.vehicleId.toLowerCase() !== 'all') {
       list = list.filter((b) => b.vehicleId === params.vehicleId);
     }
 
@@ -384,6 +423,7 @@ export class BookingRepository extends BaseRepository<Booking> implements IBooki
   }
 
   async create(data: Omit<Booking, 'id' | 'createdAt' | 'updatedAt'>): Promise<Booking> {
+    this.store.loadFromStorage();
     const newId = `bk-${Date.now()}`;
     const now = new Date();
     const newBooking: Booking = {
@@ -394,10 +434,12 @@ export class BookingRepository extends BaseRepository<Booking> implements IBooki
     };
 
     this.store.bookings.unshift(newBooking);
+    this.store.saveToStorage();
     return this.populateBooking(newBooking);
   }
 
   async update(id: string, data: Partial<Booking>): Promise<Booking> {
+    this.store.loadFromStorage();
     const index = this.store.bookings.findIndex((b) => b.id === id);
     if (index === -1) {
       throw new Error(`Booking '${id}' not found`);
@@ -410,6 +452,7 @@ export class BookingRepository extends BaseRepository<Booking> implements IBooki
     };
 
     this.store.bookings[index] = updated;
+    this.store.saveToStorage();
     return this.populateBooking(updated);
   }
 
@@ -418,9 +461,11 @@ export class BookingRepository extends BaseRepository<Booking> implements IBooki
   }
 
   async delete(id: string): Promise<boolean> {
+    this.store.loadFromStorage();
     const index = this.store.bookings.findIndex((b) => b.id === id);
     if (index === -1) return false;
     this.store.bookings.splice(index, 1);
+    this.store.saveToStorage();
     return true;
   }
 }

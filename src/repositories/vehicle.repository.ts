@@ -9,7 +9,8 @@ import {
   PaginatedVehiclesResponse,
   VehicleImage,
 } from '../types/vehicle';
-import { MOCK_CATEGORIES, MOCK_VEHICLES } from '../data/mockVehicles';
+import { SEED_CATEGORIES, SEED_VEHICLES } from '../data/mockVehicles';
+import { supabaseClient } from '../supabase/client';
 
 export interface IVehicleRepository extends IBaseRepository<Vehicle> {
   findPaginated(filters: VehicleFilterParams): Promise<PaginatedVehiclesResponse>;
@@ -86,10 +87,10 @@ class VehicleDataStore {
   public availabilities: VehicleAvailability[] = [];
 
   private constructor() {
-    this.categories = [...MOCK_CATEGORIES];
+    this.categories = [...SEED_CATEGORIES];
     this.features = [...INITIAL_FEATURES];
     this.availabilities = [...INITIAL_AVAILABILITIES];
-    this.vehicles = MOCK_VEHICLES.map((v) => {
+    this.vehicles = SEED_VEHICLES.map((v) => {
       const imgs: VehicleImage[] = (v.imageUrls || []).map((url, idx) => ({
         id: `img-${v.id}-${idx}`,
         vehicleId: v.id,

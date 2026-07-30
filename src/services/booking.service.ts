@@ -266,6 +266,7 @@ export class BookingService extends BaseService {
       : undefined;
 
     const updated = await this.bookingRepo.update(bookingId, {
+      status: BookingStatus.PENDING_DOCUMENTS,
       documents: updatedDocs,
       timeline: updatedTimeline,
     });
@@ -278,6 +279,108 @@ export class BookingService extends BaseService {
     });
 
     await auditService.recordAction(adminUserId, 'REQUEST_DOCUMENTS', 'BOOKING', { bookingId, notes });
+    return updated;
+  }
+
+  async updateDocumentStatus(
+    bookingId: string,
+    docKey: 'licenseFront' | 'licenseBack' | 'governmentId' | 'passport' | 'selfie' | 'addressProof' | 'all',
+    status: 'APPROVED' | 'REJECTED' | 'REQUESTED_MORE',
+    notes?: string,
+    adminUserId: string = 'usr_admin'
+  ): Promise<Booking> {
+    const booking = await this.getBookingById(bookingId);
+    if (!booking.documents) {
+      throw new BadRequestError('No documents found for this booking');
+    }
+
+    const currentDocs = { ...booking.documents };
+    if (docKey === 'all') {
+      currentDocs.verificationStatus = status;
+      currentDocs.licenseFrontStatus = status;
+      currentDocs.licenseBackStatus = status;
+      currentDocs.governmentIdStatus = status;
+      if (currentDocs.passportUrl) currentDocs.passportStatus = status;
+      currentDocs.selfieStatus = status;
+      if (currentDocs.addressProofUrl) currentDocs.addressProofStatus = status;
+    } else {
+      const statusProp = `${docKey}Status` as keyof typeof currentDocs;
+      (currentDocs as any)[statusProp] = status;
+
+      // Check if all individual items are approved
+      const statuses = [
+        currentDocs.licenseFrontStatus || 'APPROVED',
+        currentDocs.licenseBackStatus || 'APPROVED',
+        currentDocs.governmentIdStatus || 'APPROVED',
+        currentDocs.selfieStatus || 'APPROVED',
+      ];
+      if (statuses.every((s) => s === 'APPROVED')) {
+        currentDocs.verificationStatus = 'APPROVED';
+      } else if (statuses.some((s) => s === 'REJECTED')) {
+        currentDocs.verificationStatus = 'REJECTED';
+      } else if (statuses.some((s) => s === 'REQUESTED_MORE')) {
+        currentDocs.verificationStatus = 'REQUESTED_MORE';
+      }
+    }
+
+    if (notes) {
+      currentDocs.verificationNotes = notes;
+    }
+
+    const updatedTimeline = [
+      ...(booking.timeline || []),
+      {
+        id: `tl-${Date.now()}`,
+        event: `Document Verification (${docKey}): ${status}${notes ? ` - ${notes}` : ''}`,
+        timestamp: new Date().toISOString(),
+        actor: 'Admin Compliance Desk',
+        notes: notes || `Document status set to ${status}`,
+        statusBadge: status,
+      },
+    ];
+
+    const updated = await this.bookingRepo.update(bookingId, {
+      documents: currentDocs,
+      timeline: updatedTimeline,
+    });
+
+    await auditService.recordAction(adminUserId, 'VERIFY_DOCUMENT', 'BOOKING', {
+      bookingId,
+      docKey,
+      status,
+      notes,
+    });
+
+    return updated;
+  }
+
+  async requestPayment(bookingId: string, notes?: string, adminUserId: string = 'usr_admin'): Promise<Booking> {
+    const booking = await this.getBookingById(bookingId);
+
+    const updatedTimeline = [
+      ...(booking.timeline || []),
+      {
+        id: `tl-${Date.now()}`,
+        event: `Payment Requested by Admin${notes ? `: ${notes}` : ''}`,
+        timestamp: new Date().toISOString(),
+        actor: 'Finance & Billing Desk',
+        notes: notes || 'Payment completion link re-sent to customer.',
+        statusBadge: 'PAYMENT_REQ',
+      },
+    ];
+
+    const updated = await this.bookingRepo.update(bookingId, {
+      timeline: updatedTimeline,
+    });
+
+    await customerRepository.addNotification({
+      userId: booking.userId,
+      title: `Payment Pending for Reservation ${booking.bookingNumber}`,
+      message: `Please complete payment of remaining balance ($${booking.remainingBalance || booking.totalAmount}) to confirm your luxury rental. ${notes || ''}`,
+      type: 'PAYMENT_SUCCESS',
+    });
+
+    await auditService.recordAction(adminUserId, 'REQUEST_PAYMENT', 'BOOKING', { bookingId, notes });
     return updated;
   }
 

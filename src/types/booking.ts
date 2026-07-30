@@ -3,6 +3,7 @@ import { User } from './user';
 
 export enum BookingStatus {
   PENDING = 'PENDING',
+  PENDING_DOCUMENTS = 'PENDING_DOCUMENTS',
   CONFIRMED = 'CONFIRMED',
   IN_PROGRESS = 'IN_PROGRESS',
   COMPLETED = 'COMPLETED',
@@ -40,6 +41,12 @@ export interface DriverDocuments {
   passportUrl?: string;
   selfieUrl: string;
   addressProofUrl?: string;
+  licenseFrontStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REQUESTED_MORE';
+  licenseBackStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REQUESTED_MORE';
+  governmentIdStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REQUESTED_MORE';
+  passportStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REQUESTED_MORE';
+  selfieStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REQUESTED_MORE';
+  addressProofStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REQUESTED_MORE';
   vehicleInsuranceAccepted: boolean;
   termsAccepted: boolean;
   verificationStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REQUESTED_MORE';

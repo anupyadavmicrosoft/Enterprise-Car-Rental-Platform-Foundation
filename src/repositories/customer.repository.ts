@@ -6,7 +6,8 @@ import {
   NotificationPreferences,
   CustomerEmergencyContact,
 } from '../types/customer';
-import { MOCK_VEHICLES, VehicleExtended } from '../data/mockVehicles';
+import { SEED_VEHICLES, VehicleExtended } from '../data/mockVehicles';
+import { supabaseClient } from '../supabase/client';
 
 // Initial Mock Seed Data for Customer 'usr_cust_1' (Alexander Wright) & others
 const INITIAL_WISHLISTS: WishlistItem[] = [
@@ -195,7 +196,7 @@ export class CustomerRepository {
     const list = this.store.wishlists.filter((w) => w.userId === userId);
     return list.map((item) => ({
       ...item,
-      vehicle: MOCK_VEHICLES.find((v: VehicleExtended) => v.id === item.vehicleId),
+      vehicle: SEED_VEHICLES.find((v: VehicleExtended) => v.id === item.vehicleId),
     }));
   }
 
@@ -204,7 +205,7 @@ export class CustomerRepository {
     if (existing) {
       return {
         ...existing,
-        vehicle: MOCK_VEHICLES.find((v: VehicleExtended) => v.id === vehicleId),
+        vehicle: SEED_VEHICLES.find((v: VehicleExtended) => v.id === vehicleId),
       };
     }
     const newItem: WishlistItem = {
@@ -216,7 +217,7 @@ export class CustomerRepository {
     this.store.wishlists.unshift(newItem);
     return {
       ...newItem,
-      vehicle: MOCK_VEHICLES.find((v: VehicleExtended) => v.id === vehicleId),
+      vehicle: SEED_VEHICLES.find((v: VehicleExtended) => v.id === vehicleId),
     };
   }
 

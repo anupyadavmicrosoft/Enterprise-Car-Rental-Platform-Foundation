@@ -11,11 +11,11 @@ export const AdminLayout: React.FC<{
   onNavigate?: (s: string) => void;
 }> = ({ children, activeSection, onNavigate }) => (
   <ProtectedRoute requiredRole={USER_ROLES.ADMIN}>
-    <div className="min-h-screen flex flex-col bg-slate-900/5 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans antialiased selection:bg-zinc-900 selection:text-white transition-colors duration-200">
       <Header />
-      <div className="flex-1 flex">
+      <div className="flex-1 flex overflow-hidden">
         <Sidebar activeSection={activeSection} onNavigate={onNavigate} />
-        <main className="flex-1 p-8 max-w-7xl mx-auto">{children}</main>
+        <main className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full overflow-y-auto">{children}</main>
       </div>
       <Footer />
     </div>

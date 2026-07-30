@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Breadcrumb } from '../components/public/Breadcrumb';
 import { VehicleCard } from '../components/public/VehicleCard';
 import { SEOMetadata } from '../components/public/SEOMetadata';
-import { MOCK_VEHICLES, VehicleExtended } from '../data/mockVehicles';
+import { SEED_VEHICLES, VehicleExtended } from '../data/mockVehicles';
+import { vehicleRepository } from '../repositories/vehicle.repository';
 import { CustomerBookingModal } from '../components/customer/CustomerBookingModal';
 import {
   Star,
@@ -34,7 +35,20 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
   onNavigate,
   onSelectVehicle,
 }) => {
-  const vehicle = MOCK_VEHICLES.find((v) => v.id === vehicleId) || MOCK_VEHICLES[0];
+  const [vehicle, setVehicle] = useState<VehicleExtended>(
+    () => SEED_VEHICLES.find((v) => v.id === vehicleId) || SEED_VEHICLES[0]
+  );
+  const [allVehicles, setAllVehicles] = useState<VehicleExtended[]>(SEED_VEHICLES);
+
+  useEffect(() => {
+    vehicleRepository.findById(vehicleId).then((found) => {
+      if (found) setVehicle(found as VehicleExtended);
+    }).catch(() => {});
+
+    vehicleRepository.findMany({ limit: 20 }).then((res) => {
+      setAllVehicles(res as VehicleExtended[]);
+    }).catch(() => {});
+  }, [vehicleId]);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [rentalDays, setRentalDays] = useState(3);
   const [pickupLocation, setPickupLocation] = useState('New York (JFK Airport)');
@@ -53,7 +67,7 @@ export const CarDetailsPage: React.FC<CarDetailsPageProps> = ({
   const discountAmount = Math.round((rawTotal * discountPercent) / 100);
   const netTotal = rawTotal - discountAmount;
 
-  const relatedVehicles = MOCK_VEHICLES.filter(
+  const relatedVehicles = allVehicles.filter(
     (v) => v.categoryId === vehicle.categoryId && v.id !== vehicle.id
   ).slice(0, 3);
 

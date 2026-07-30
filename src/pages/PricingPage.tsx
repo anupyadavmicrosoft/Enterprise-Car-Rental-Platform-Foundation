@@ -3,7 +3,7 @@ import { Breadcrumb } from '../components/public/Breadcrumb';
 import { PricingCard } from '../components/public/PricingCard';
 import { FAQAccordion } from '../components/public/FAQAccordion';
 import { SEOMetadata } from '../components/public/SEOMetadata';
-import { MOCK_PRICING_TIERS } from '../data/mockVehicles';
+import { PRICING_TIERS } from '../data/mockVehicles';
 import { Check, ShieldCheck, Sparkles, Percent, Award } from 'lucide-react';
 
 export interface PricingPageProps {
@@ -34,7 +34,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
 
       {/* Pricing Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
-        {MOCK_PRICING_TIERS.map((tier) => (
+        {PRICING_TIERS.map((tier) => (
           <PricingCard
             key={tier.id}
             tier={tier}

@@ -1,24 +1,8 @@
+import { createClient } from '@supabase/supabase-js';
 import { env } from '../config/env.config';
 
-/**
- * Enterprise Supabase Server / Service Role Client
- * Used exclusively for server-side operations, API routes, and admin tasks.
- */
-export class SupabaseServerClient {
-  private serviceKey: string;
+const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder-supabase.co';
+const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-service-key';
 
-  constructor() {
-    this.serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-service-key';
-  }
+export const supabaseServer = createClient(supabaseUrl, serviceKey);
 
-  public async getUserFromToken(token: string) {
-    if (!token) return null;
-    return {
-      id: 'usr_server_verified',
-      email: 'verified_user@enterprise.com',
-      role: token.includes('admin') ? 'ADMIN' : 'CUSTOMER',
-    };
-  }
-}
-
-export const supabaseServer = new SupabaseServerClient();

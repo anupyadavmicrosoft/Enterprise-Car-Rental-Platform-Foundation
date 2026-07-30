@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { HeroSection } from '../components/public/HeroSection';
 import { CategoryCard } from '../components/public/CategoryCard';
 import { VehicleCard } from '../components/public/VehicleCard';
 import { ReviewCarousel } from '../components/public/ReviewCarousel';
 import { Newsletter } from '../components/public/Newsletter';
 import { SEOMetadata } from '../components/public/SEOMetadata';
-import { MOCK_CATEGORIES, MOCK_VEHICLES, VehicleExtended } from '../data/mockVehicles';
+import { SEED_CATEGORIES, VehicleExtended } from '../data/mockVehicles';
+import { vehicleRepository } from '../repositories/vehicle.repository';
 import { ShieldCheck, Award, Zap, Phone, ArrowRight, Sparkles, Smartphone, CheckCircle, Clock } from 'lucide-react';
 
 export interface HomePageProps {
@@ -14,7 +15,17 @@ export interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectVehicle }) => {
-  const featuredVehicles = MOCK_VEHICLES.filter((v) => v.isFeatured);
+  const [vehicles, setVehicles] = useState<VehicleExtended[]>([]);
+
+  useEffect(() => {
+    vehicleRepository.findMany({ limit: 10 }).then((res) => {
+      setVehicles(res as VehicleExtended[]);
+    }).catch(() => {});
+  }, []);
+
+  const featuredVehicles = vehicles.filter((v) => v.isFeatured).length > 0
+    ? vehicles.filter((v) => v.isFeatured)
+    : vehicles.slice(0, 3);
 
   const handleCategorySelect = (categoryId: string) => {
     if (onNavigate) {
@@ -64,7 +75,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectVehicle 
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {MOCK_CATEGORIES.slice(0, 3).map((cat) => (
+          {SEED_CATEGORIES.slice(0, 3).map((cat) => (
             <CategoryCard
               key={cat.id}
               category={cat}

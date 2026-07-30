@@ -19,7 +19,7 @@ export interface VehicleExtended extends Vehicle {
   minAge: number;
 }
 
-export const MOCK_CATEGORIES: VehicleCategory[] = [
+export const SEED_CATEGORIES: VehicleCategory[] = [
   {
     id: 'cat-supercars',
     name: 'Supercars & Exotics',
@@ -52,7 +52,7 @@ export const MOCK_CATEGORIES: VehicleCategory[] = [
   },
 ];
 
-export const MOCK_VEHICLES: VehicleExtended[] = [
+export const SEED_VEHICLES: VehicleExtended[] = [
   {
     id: 'veh-porsche-911',
     title: 'Porsche 911 GT3 RS',
@@ -61,7 +61,7 @@ export const MOCK_VEHICLES: VehicleExtended[] = [
     year: 2024,
     licensePlate: 'LUX-911-RS',
     categoryId: 'cat-supercars',
-    category: MOCK_CATEGORIES[0],
+    category: SEED_CATEGORIES[0],
     dailyRate: 950,
     transmission: TransmissionType.AUTOMATIC,
     fuelType: FuelType.PETROL,
@@ -121,7 +121,7 @@ export const MOCK_VEHICLES: VehicleExtended[] = [
     year: 2024,
     licensePlate: 'VIP-MB-680',
     categoryId: 'cat-sedans',
-    category: MOCK_CATEGORIES[2],
+    category: SEED_CATEGORIES[2],
     dailyRate: 1100,
     transmission: TransmissionType.AUTOMATIC,
     fuelType: FuelType.PETROL,
@@ -180,7 +180,7 @@ export const MOCK_VEHICLES: VehicleExtended[] = [
     year: 2024,
     licensePlate: 'RR-SV-2024',
     categoryId: 'cat-suvs',
-    category: MOCK_CATEGORIES[1],
+    category: SEED_CATEGORIES[1],
     dailyRate: 850,
     transmission: TransmissionType.AUTOMATIC,
     fuelType: FuelType.HYBRID,
@@ -237,7 +237,7 @@ export const MOCK_VEHICLES: VehicleExtended[] = [
     year: 2023,
     licensePlate: 'BULL-EVO-9',
     categoryId: 'cat-supercars',
-    category: MOCK_CATEGORIES[0],
+    category: SEED_CATEGORIES[0],
     dailyRate: 1250,
     transmission: TransmissionType.AUTOMATIC,
     fuelType: FuelType.PETROL,
@@ -293,7 +293,7 @@ export const MOCK_VEHICLES: VehicleExtended[] = [
     year: 2024,
     licensePlate: 'M8-COMP-24',
     categoryId: 'cat-sedans',
-    category: MOCK_CATEGORIES[2],
+    category: SEED_CATEGORIES[2],
     dailyRate: 680,
     transmission: TransmissionType.AUTOMATIC,
     fuelType: FuelType.PETROL,
@@ -346,7 +346,7 @@ export const MOCK_VEHICLES: VehicleExtended[] = [
     year: 2024,
     licensePlate: 'EV-TAYCAN-S',
     categoryId: 'cat-electric',
-    category: MOCK_CATEGORIES[3],
+    category: SEED_CATEGORIES[3],
     dailyRate: 720,
     transmission: TransmissionType.AUTOMATIC,
     fuelType: FuelType.ELECTRIC,
@@ -401,7 +401,7 @@ export const MOCK_VEHICLES: VehicleExtended[] = [
     year: 2024,
     licensePlate: 'AUDI-RSQ8-4',
     categoryId: 'cat-suvs',
-    category: MOCK_CATEGORIES[1],
+    category: SEED_CATEGORIES[1],
     dailyRate: 620,
     transmission: TransmissionType.AUTOMATIC,
     fuelType: FuelType.PETROL,
@@ -452,7 +452,7 @@ export const MOCK_VEHICLES: VehicleExtended[] = [
     year: 2024,
     licensePlate: 'RR-BLACK-1',
     categoryId: 'cat-suvs',
-    category: MOCK_CATEGORIES[1],
+    category: SEED_CATEGORIES[1],
     dailyRate: 1850,
     transmission: TransmissionType.AUTOMATIC,
     fuelType: FuelType.PETROL,
@@ -502,7 +502,7 @@ export const MOCK_VEHICLES: VehicleExtended[] = [
   },
 ];
 
-export const MOCK_REVIEWS = [
+export const CUSTOMER_REVIEWS = [
   {
     id: 'rev-1',
     author: 'Alexander Wright',
@@ -538,7 +538,7 @@ export const MOCK_REVIEWS = [
   },
 ];
 
-export const MOCK_FAQS = [
+export const PLATFORM_FAQS = [
   {
     category: 'General & Requirements',
     question: 'What documents are required to rent a luxury or exotic vehicle?',
@@ -571,7 +571,8 @@ export const MOCK_FAQS = [
   },
 ];
 
-export const MOCK_PRICING_TIERS = [
+export const PRICING_TIERS = [
+
   {
     id: 'tier-daily',
     name: 'Executive Daily',

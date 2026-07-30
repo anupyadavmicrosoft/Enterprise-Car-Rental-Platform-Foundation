@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Star, Quote, ShieldCheck } from 'lucide-react';
-import { MOCK_REVIEWS } from '../../data/mockVehicles';
+import { CUSTOMER_REVIEWS } from '../../data/mockVehicles';
 
 export interface ReviewCarouselProps {
-  reviews?: typeof MOCK_REVIEWS;
+  reviews?: typeof CUSTOMER_REVIEWS;
   className?: string;
 }
 
 export const ReviewCarousel: React.FC<ReviewCarouselProps> = ({
-  reviews = MOCK_REVIEWS,
+  reviews = CUSTOMER_REVIEWS,
   className = '',
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);

@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { ChevronDown, Search, ThumbsUp, ThumbsDown, HelpCircle } from 'lucide-react';
-import { MOCK_FAQS } from '../../data/mockVehicles';
+import { PLATFORM_FAQS } from '../../data/mockVehicles';
 
 export interface FAQAccordionProps {
-  faqs?: typeof MOCK_FAQS;
+  faqs?: typeof PLATFORM_FAQS;
   className?: string;
 }
 
 export const FAQAccordion: React.FC<FAQAccordionProps> = ({
-  faqs = MOCK_FAQS,
+  faqs = PLATFORM_FAQS,
   className = '',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');

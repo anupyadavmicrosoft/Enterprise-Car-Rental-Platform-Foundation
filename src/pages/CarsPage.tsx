@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { VehicleCard } from '../components/public/VehicleCard';
 import { Pagination } from '../components/public/Pagination';
 import { Breadcrumb } from '../components/public/Breadcrumb';
 import { SEOMetadata } from '../components/public/SEOMetadata';
-import { MOCK_CATEGORIES, MOCK_VEHICLES, VehicleExtended } from '../data/mockVehicles';
+import { SEED_CATEGORIES, VehicleExtended } from '../data/mockVehicles';
+import { vehicleRepository } from '../repositories/vehicle.repository';
 import { Search, Filter, SlidersHorizontal, RotateCcw, LayoutGrid, List, Sparkles, X, Car } from 'lucide-react';
 
 export interface CarsPageProps {
@@ -17,6 +18,14 @@ export const CarsPage: React.FC<CarsPageProps> = ({
   onSelectVehicle,
   onNavigate,
 }) => {
+  const [vehiclesList, setVehiclesList] = useState<VehicleExtended[]>([]);
+
+  useEffect(() => {
+    vehicleRepository.findMany({ limit: 100 }).then((res) => {
+      setVehiclesList(res as VehicleExtended[]);
+    }).catch(() => {});
+  }, []);
+
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategoryId);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBrand, setSelectedBrand] = useState('all');
@@ -31,12 +40,12 @@ export const CarsPage: React.FC<CarsPageProps> = ({
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
 
   const brands = useMemo(() => {
-    return Array.from(new Set(MOCK_VEHICLES.map((v) => v.brand)));
-  }, []);
+    return Array.from(new Set(vehiclesList.map((v) => v.brand)));
+  }, [vehiclesList]);
 
   // Filter Logic
   const filteredVehicles = useMemo(() => {
-    return MOCK_VEHICLES.filter((vehicle) => {
+    return vehiclesList.filter((vehicle) => {
       // Category match
       if (selectedCategory !== 'all' && vehicle.categoryId !== selectedCategory) {
         return false;
@@ -250,7 +259,7 @@ export const CarsPage: React.FC<CarsPageProps> = ({
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
             >
               <option value="all">All Fleet Categories</option>
-              {MOCK_CATEGORIES.map((cat) => (
+              {SEED_CATEGORIES.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
                 </option>
@@ -403,7 +412,7 @@ export const CarsPage: React.FC<CarsPageProps> = ({
               <span className="text-xs font-bold text-slate-500">Active Filters:</span>
               {selectedCategory !== 'all' && (
                 <span className="px-2.5 py-1 bg-blue-50 text-blue-700 font-bold text-[11px] rounded-lg border border-blue-200 flex items-center gap-1">
-                  Category: {MOCK_CATEGORIES.find((c) => c.id === selectedCategory)?.name}
+                  Category: {SEED_CATEGORIES.find((c) => c.id === selectedCategory)?.name}
                   <X
                     className="w-3 h-3 cursor-pointer hover:text-blue-900"
                     onClick={() => setSelectedCategory('all')}
